@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BaseError, useAccount, useChainId, useWalletClient } from 'wagmi';
 import { type Address, keccak256, parseUnits, stringToHex } from 'viem';
@@ -14,6 +14,7 @@ import {
 import {
   applySimulatedLiquidityMutation,
   checkSimulatedLiquidityAllowance,
+  getLiquidityActivitySnapshot,
   getRecentLiquidityActivities,
   grantSimulatedLiquidityAllowance,
   subscribeLiquidityActivity,
@@ -261,11 +262,17 @@ export function useLiquidityExecution() {
   };
 }
 
+const emptyActivities: readonly LiquidityActivity[] = [];
+
 export function useLiquidityActivityFeed(chainId?: SupportedChainId, owner?: string) {
-  return useSyncExternalStore(
+  const activities = useSyncExternalStore(
     subscribeLiquidityActivity,
-    () => getRecentLiquidityActivities(chainId, owner),
-    () => []
+    getLiquidityActivitySnapshot,
+    () => emptyActivities
+  );
+  return useMemo(
+    () => getRecentLiquidityActivities(chainId, owner, activities),
+    [activities, chainId, owner]
   );
 }
 

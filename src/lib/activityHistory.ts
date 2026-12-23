@@ -92,13 +92,17 @@ export function subscribeTransactionActivity(listener: () => void): () => void {
   };
 }
 
+export function getTransactionActivitySnapshot(): readonly TransactionActivityRecord[] {
+  hydrateActivityStore();
+  return activityStore;
+}
+
 export function getRecentTransactionActivities(
   chainId?: SupportedChainId,
-  owner?: string
+  owner?: string,
+  activities = getTransactionActivitySnapshot()
 ): TransactionActivityRecord[] {
-  hydrateActivityStore();
-
-  return activityStore.filter((activity) => {
+  return activities.filter((activity) => {
     const matchesChain = !chainId || activity.chainId === chainId;
     const matchesOwner = !owner || activity.owner.toLowerCase() === owner.toLowerCase();
     return matchesChain && matchesOwner;
