@@ -15,8 +15,14 @@ partially simulated or fixture-backed pending final contract deployments — see
 
 ## Supported chains
 
+The [DEX frontend configuration](src/config/chains.ts) defines two supported chain IDs.
+
 - **Arbitrum One** (`42161`)
-- **Shell Testnet** (`10`)
+- **Shell Testnet** (`424242`)
+
+The [Shell Chain operator guide](https://github.com/ShellDAO/shell-chain/blob/main/docs/TESTNET_OPERATOR_GUIDE.md#public-testnet-deployment)
+lists `10` for the public testnet. A wallet reporting that ID will not match
+the DEX's Shell Testnet entry.
 
 ## Supported tokens
 
