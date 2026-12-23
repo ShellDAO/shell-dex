@@ -114,15 +114,15 @@ export function recordTransactionActivity(activity: TransactionActivityRecord) {
 
   activityStore = [
     activity,
-    ...activityStore.filter(
-      (existing) =>
-        existing.id !== activity.id &&
-        !(
-          existing.txHash === activity.txHash &&
-          existing.owner.toLowerCase() === activity.owner.toLowerCase() &&
-          existing.kind === activity.kind
-        )
-    ),
+    ...activityStore.filter((existing) => {
+      if (existing.chainId !== activity.chainId) return true;
+      if (existing.id === activity.id) return false;
+      return (
+        existing.txHash !== activity.txHash ||
+        existing.kind !== activity.kind ||
+        existing.owner.toLowerCase() !== activity.owner.toLowerCase()
+      );
+    }),
   ].slice(0, MAX_TRANSACTION_ACTIVITY_ITEMS);
 
   persistActivityStore();
