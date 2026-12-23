@@ -41,6 +41,22 @@ describe('activity feed snapshots', () => {
     expect(useTransactionActivityFeed(42161, '0xdef')).toEqual([]);
   });
 
+  it('deduplicates matching transaction hashes only on the same chain', () => {
+    const swap: TransactionActivityRecord = {
+      id: '0x123-0x4', kind: 'swap', status: 'success', chainId: 42161, owner: '0x123',
+      txHash: '0x4', title: 'Swap', summary: '', timestamp: 1, tokenChanges: [],
+    };
+    const otherChain = { ...swap, chainId: 424242 as const };
+    recordTransactionActivity(swap);
+    recordTransactionActivity(otherChain);
+    expect(useTransactionActivityFeed(42161, swap.owner)).toEqual([swap]);
+
+    const updated = { ...otherChain, id: 'updated', timestamp: 2 };
+    recordTransactionActivity(updated);
+    expect(useTransactionActivityFeed(424242, swap.owner)).toEqual([updated]);
+    expect(useTransactionActivityFeed(42161, swap.owner)).toEqual([swap]);
+  });
+
   it('publishes a new liquidity snapshot without mutating the previous one', async () => {
     const before = getLiquidityActivitySnapshot();
     expect(useLiquidityActivityFeed(42161, '0xabc')).toEqual([]);
