@@ -222,7 +222,7 @@ const MIN_POSITION_AMOUNT = 0.000001;
 const runtimePoolDeltas = new Map<string, RuntimePoolDelta>();
 const runtimePositionDeltas = new Map<string, RuntimePositionDelta>();
 const simulatedAllowances = new Map<string, bigint>();
-const recentLiquidityActivities: LiquidityActivity[] = [];
+let recentLiquidityActivities: readonly LiquidityActivity[] = [];
 const liquidityActivityListeners = new Set<() => void>();
 
 function requireToken(tokenId: string): Token {
@@ -289,12 +289,7 @@ function notifyLiquidityActivityListeners() {
 }
 
 function addRecentLiquidityActivity(activity: LiquidityActivity) {
-  recentLiquidityActivities.unshift(activity);
-
-  if (recentLiquidityActivities.length > MAX_ACTIVITY_ITEMS) {
-    recentLiquidityActivities.length = MAX_ACTIVITY_ITEMS;
-  }
-
+  recentLiquidityActivities = [activity, ...recentLiquidityActivities].slice(0, MAX_ACTIVITY_ITEMS);
   notifyLiquidityActivityListeners();
 }
 
@@ -485,11 +480,16 @@ export function subscribeLiquidityActivity(listener: () => void): () => void {
   };
 }
 
+export function getLiquidityActivitySnapshot(): readonly LiquidityActivity[] {
+  return recentLiquidityActivities;
+}
+
 export function getRecentLiquidityActivities(
   chainId?: SupportedChainId,
-  owner?: string
+  owner?: string,
+  activities = getLiquidityActivitySnapshot()
 ): LiquidityActivity[] {
-  return recentLiquidityActivities.filter((activity) => {
+  return activities.filter((activity) => {
     const matchesChain = !chainId || activity.chainId === chainId;
     const matchesOwner = !owner || activity.owner.toLowerCase() === owner.toLowerCase();
     return matchesChain && matchesOwner;

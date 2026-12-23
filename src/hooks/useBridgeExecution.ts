@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { BaseError, useAccount, useChainId, useWalletClient } from 'wagmi';
 import { type Address, keccak256, parseUnits, stringToHex } from 'viem';
 import type { SupportedChainId } from '@/config/chains';
@@ -9,10 +9,9 @@ import type { TransactionReceiptData } from '@/components/ReceiptModal';
 import type { Token } from '@/config/tokens';
 import {
   buildBridgeTransactionActivity,
-  getRecentTransactionActivities,
   recordTransactionActivity,
-  subscribeTransactionActivity,
 } from '@/lib/activityHistory';
+import { useTransactionActivityFeed } from '@/hooks/useTransactionActivityFeed';
 import { type BridgeQuote } from '@/lib/bridgeRouter';
 import { isNativeTokenAddress } from '@/lib/tokenApproval';
 
@@ -233,16 +232,8 @@ export function useBridgeExecution() {
 }
 
 export function useBridgeActivityFeed(owner?: string, chainId?: SupportedChainId) {
-  return useSyncExternalStore(
-    subscribeTransactionActivity,
-    () =>
-      owner
-        ? getRecentTransactionActivities(chainId, owner).filter(
-            (activity) => activity.kind === 'bridge'
-          )
-        : [],
-    () => []
-  );
+  const activities = useTransactionActivityFeed(chainId, owner);
+  return useMemo(() => activities.filter((activity) => activity.kind === 'bridge'), [activities]);
 }
 
 export function getBridgeStageMessage(stage: BridgeExecutionStage): string {

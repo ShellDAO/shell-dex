@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest';
+import { useBridgeActivityFeed } from '@/hooks/useBridgeExecution';
+import { useLiquidityActivityFeed } from '@/hooks/useLiquidityWrites';
+import { useTransactionActivityFeed } from '@/hooks/useTransactionActivityFeed';
+import { recordTransactionActivity, type TransactionActivityRecord } from '@/lib/activityHistory';
+import { applySimulatedLiquidityMutation, getLiquidityActivitySnapshot } from '@/lib/liquidityRead';
+
+vi.mock('@/lib/priceOracle', () => ({ getTokenPrices: async () => [] }));
+vi.mock('wagmi', () => ({}));
+vi.mock('@tanstack/react-query', () => ({}));
+
+// React compares consecutive snapshot reads by identity before committing a render.
+vi.mock('react', () => ({
+  useMemo: (compute: () => unknown) => compute(),
+  useSyncExternalStore: (_subscribe: unknown, read: () => unknown, server: () => unknown) => {
+    const snapshot = read();
+    expect(read()).toBe(snapshot);
+    expect(server()).toBe(server());
+    return snapshot;
+  },
+}));
+
+describe('activity feed snapshots', () => {
+  it('keeps disconnected feeds empty', () => {
+    expect(useTransactionActivityFeed()).toEqual([]);
+    expect(useBridgeActivityFeed()).toEqual([]);
+  });
+
+  it('updates transaction and bridge feeds while preserving wallet and chain filters', () => {
+    const swap: TransactionActivityRecord = {
+      id: 'swap', kind: 'swap', status: 'success', chainId: 42161, owner: '0xABC',
+      txHash: '0x1', title: 'Swap', summary: '', timestamp: 1, tokenChanges: [],
+    };
+    const bridge = { ...swap, id: 'bridge', kind: 'bridge' as const, txHash: '0x2' };
+    recordTransactionActivity(swap);
+    expect(useTransactionActivityFeed(42161, '0xabc')).toEqual([swap]);
+    recordTransactionActivity(bridge);
+    expect(useTransactionActivityFeed(42161, '0xabc')).toEqual([bridge, swap]);
+    expect(useBridgeActivityFeed('0xabc', 42161)).toEqual([bridge]);
+    expect(useBridgeActivityFeed('0xabc', 424242)).toEqual([]);
+    expect(useTransactionActivityFeed(42161, '0xdef')).toEqual([]);
+  });
+
+  it('publishes a new liquidity snapshot without mutating the previous one', async () => {
+    const before = getLiquidityActivitySnapshot();
+    expect(useLiquidityActivityFeed(42161, '0xabc')).toEqual([]);
+    const { activity } = await applySimulatedLiquidityMutation({
+      chainId: 42161, owner: '0xABC', poolId: 'arb-eth-usdc-30', mode: 'add',
+      token0Amount: 1, token1Amount: 2, txHash: '0x3',
+    });
+    expect(before).toEqual([]);
+    expect(useLiquidityActivityFeed(42161, '0xabc')).toEqual([activity]);
+  });
+});

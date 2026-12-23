@@ -1,20 +1,27 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { SupportedChainId } from '@/config/chains';
 import {
   getRecentTransactionActivities,
+  getTransactionActivitySnapshot,
   subscribeTransactionActivity,
   type TransactionActivityRecord,
 } from '@/lib/activityHistory';
+
+const emptyActivities: readonly TransactionActivityRecord[] = [];
 
 export function useTransactionActivityFeed(
   chainId?: SupportedChainId,
   owner?: string
 ): TransactionActivityRecord[] {
-  return useSyncExternalStore(
+  const activities = useSyncExternalStore(
     subscribeTransactionActivity,
-    () => (owner ? getRecentTransactionActivities(chainId, owner) : []),
-    () => []
+    getTransactionActivitySnapshot,
+    () => emptyActivities
+  );
+  return useMemo(
+    () => (owner ? getRecentTransactionActivities(chainId, owner, activities) : []),
+    [activities, chainId, owner]
   );
 }
