@@ -57,7 +57,7 @@ describe('activity feed snapshots', () => {
     expect(useTransactionActivityFeed(42161, swap.owner)).toEqual([swap]);
   });
 
-  it('publishes a new liquidity snapshot without mutating the previous one', async () => {
+  it('preserves liquidity snapshots and filters activity across wallet changes', async () => {
     const before = getLiquidityActivitySnapshot();
     expect(useLiquidityActivityFeed(42161, '0xabc')).toEqual([]);
     const { activity } = await applySimulatedLiquidityMutation({
@@ -65,6 +65,10 @@ describe('activity feed snapshots', () => {
       token0Amount: 1, token1Amount: 2, txHash: '0x3',
     });
     expect(before).toEqual([]);
+    expect(useLiquidityActivityFeed(42161)).toEqual([]);
+    expect(useLiquidityActivityFeed()).toEqual([]);
+    expect(useLiquidityActivityFeed(42161, '0xdef')).toEqual([]);
+    expect(useLiquidityActivityFeed(424242, '0xabc')).toEqual([]);
     expect(useLiquidityActivityFeed(42161, '0xabc')).toEqual([activity]);
   });
 });
