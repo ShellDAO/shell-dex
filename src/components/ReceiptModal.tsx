@@ -199,19 +199,15 @@ export function ReceiptModal({ isOpen, receipt, onClose }: ReceiptModalProps) {
  * Hook for managing receipt modal state.
  */
 export function useReceiptModal() {
-  const [isOpen, setIsOpen] = React.useState(false);
   const [receipt, setReceipt] = React.useState<TransactionReceiptData | undefined>();
 
   const show = React.useCallback((data: TransactionReceiptData) => {
     setReceipt(data);
-    setIsOpen(true);
   }, []);
 
   const close = React.useCallback(() => {
-    setIsOpen(false);
-    // Delay clearing data so modal can animate out
-    setTimeout(() => setReceipt(undefined), 300);
+    setReceipt(undefined);
   }, []);
 
-  return { isOpen, receipt, show, close };
+  return { isOpen: receipt !== undefined, receipt, show, close };
 }
