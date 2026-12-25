@@ -1,0 +1,60 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { TransactionActivityRecord } from '@/lib/activityHistory';
+
+const swap: TransactionActivityRecord = {
+  id: 'swap', kind: 'swap', status: 'success', chainId: 42161, owner: '0xABC',
+  txHash: '0x1', title: 'Swap executed', summary: 'ETH → USDC', timestamp: 1,
+  tokenChanges: [{ symbol: 'ETH', amount: '1', direction: 'out' }],
+  receipt: {
+    chainId: 42161, transactionHash: '0x1', title: 'Swap Successful', status: 'success',
+    items: [{ label: 'From', value: '1 ETH' }], fee: { amount: '0.001', currency: 'ETH' },
+  },
+};
+
+async function loadHistory(rows: unknown[]) {
+  const storage = { getItem: vi.fn(() => JSON.stringify(rows)), setItem: vi.fn() };
+  vi.stubGlobal('window', { localStorage: storage });
+  const history = await import('@/lib/activityHistory');
+  return { storage, history };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
+
+describe('cached transaction activity', () => {
+  it('keeps valid entries around malformed rows without writing during hydration', async () => {
+    const other: TransactionActivityRecord = {
+      ...swap, kind: 'bridge', chainId: 424242, id: 'other', owner: '0xDEF', txHash: '0x2',
+      receipt: {
+        chainId: 424242, transactionHash: '0x2', status: 'success', title: 'Bridge Complete',
+        items: [], blockTime: 0, confirmations: 0, isSimulated: true,
+      },
+    };
+    const { history, storage } = await loadHistory([
+      swap, null, { ...swap, owner: 12 }, { ...swap, txHash: null },
+      { ...swap, tokenChanges: [null] }, { ...swap, receipt: { ...swap.receipt, items: [null] } },
+      other,
+    ]);
+
+    expect(history.getRecentTransactionActivities(42161, '0xabc')).toEqual([swap]);
+    expect(history.getRecentTransactionActivities(424242, '0xdef')).toEqual([other]);
+    const snapshot = history.getTransactionActivitySnapshot();
+    expect(snapshot).toEqual([swap, other]);
+    expect(history.getTransactionActivitySnapshot()).toBe(snapshot);
+    expect(storage.getItem).toHaveBeenCalledOnce();
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('can record a new activity even when the first cache read includes a null row', async () => {
+    const { history, storage } = await loadHistory([null, swap]);
+    const next = { ...swap, id: 'next', txHash: '0x3', receipt: undefined };
+    history.recordTransactionActivity(next);
+
+    expect(history.getTransactionActivitySnapshot()).toEqual([next, swap]);
+    expect(storage.setItem).toHaveBeenCalledWith(
+      'shell-dex:transaction-activity:v1', JSON.stringify([next, swap])
+    );
+  });
+});

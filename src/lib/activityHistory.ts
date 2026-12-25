@@ -1,5 +1,5 @@
 import type { TransactionReceiptData } from '@/components/ReceiptModal';
-import type { SupportedChainId } from '@/config/chains';
+import { chainIds, type SupportedChainId } from '@/config/chains';
 import type { LiquidityActivity } from '@/lib/liquidityRead';
 import type { Token } from '@/config/tokens';
 
@@ -35,6 +35,57 @@ const transactionActivityListeners = new Set<() => void>();
 let activityStore: TransactionActivityRecord[] = [];
 let didHydrateStore = false;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasActivityMetadata(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) &&
+    Object.values(chainIds).some(id => id === value.chainId) &&
+    (value.status === 'success' || value.status === 'failed') &&
+    typeof value.title === 'string';
+}
+
+function isCachedReceipt(receipt: unknown): receipt is TransactionReceiptData {
+  if (!hasActivityMetadata(receipt)) return false;
+
+  const { fee, items, blockNumber, blockTime, confirmations } = receipt;
+  if (fee !== undefined && (
+    !isRecord(fee) || typeof fee.amount !== 'string' || typeof fee.currency !== 'string'
+  )) return false;
+
+  return typeof receipt.transactionHash === 'string' &&
+    (receipt.summary === undefined || typeof receipt.summary === 'string') &&
+    (receipt.isSimulated === undefined || typeof receipt.isSimulated === 'boolean') &&
+    [blockNumber, blockTime, confirmations].every(value => value === undefined || Number.isFinite(value)) &&
+    Array.isArray(items) && items.every(item =>
+      isRecord(item) &&
+      typeof item.label === 'string' &&
+      typeof item.value === 'string' &&
+      (item.tone === undefined || item.tone === 'default' || item.tone === 'success' || item.tone === 'danger')
+    );
+}
+
+function isCachedActivity(row: unknown): row is TransactionActivityRecord {
+  if (!hasActivityMetadata(row)) return false;
+
+  const { kind, tokenChanges } = row;
+  return typeof row.id === 'string' &&
+    typeof row.owner === 'string' &&
+    typeof row.txHash === 'string' &&
+    typeof row.summary === 'string' &&
+    (kind === 'swap' || kind === 'bridge' || kind === 'add-liquidity' || kind === 'remove-liquidity') &&
+    Number.isFinite(row.timestamp) &&
+    (row.valueUsd === undefined || Number.isFinite(row.valueUsd)) &&
+    (row.receipt === undefined || isCachedReceipt(row.receipt)) &&
+    Array.isArray(tokenChanges) && tokenChanges.every(change =>
+      isRecord(change) &&
+      typeof change.amount === 'string' &&
+      typeof change.symbol === 'string' &&
+      (change.direction === 'in' || change.direction === 'out')
+    );
+}
+
 function hydrateActivityStore() {
   if (didHydrateStore || typeof window === 'undefined') {
     return;
@@ -48,9 +99,9 @@ function hydrateActivityStore() {
       return;
     }
 
-    const parsed = JSON.parse(serialized);
+    const parsed: unknown = JSON.parse(serialized);
     if (Array.isArray(parsed)) {
-      activityStore = parsed as TransactionActivityRecord[];
+      activityStore = parsed.filter(isCachedActivity);
     }
   } catch (error) {
     console.error('Failed to hydrate transaction activity store:', error);
