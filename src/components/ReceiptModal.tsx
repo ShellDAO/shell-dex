@@ -133,7 +133,7 @@ export function ReceiptModal({ isOpen, receipt, onClose }: ReceiptModalProps) {
               )}
             </div>
 
-            {receipt.blockNumber && (
+            {typeof receipt.blockNumber === 'number' && (
               <div className="flex justify-between">
                 <span className="text-gray-600">Block:</span>
                 <span className="font-mono text-xs"># {receipt.blockNumber}</span>
@@ -156,7 +156,7 @@ export function ReceiptModal({ isOpen, receipt, onClose }: ReceiptModalProps) {
               </div>
             )}
 
-            {receipt.blockTime && (
+            {typeof receipt.blockTime === 'number' && (
               <div className="flex justify-between">
                 <span className="text-gray-600">Time:</span>
                 <span className="text-xs">

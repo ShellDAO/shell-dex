@@ -10,6 +10,28 @@ const receipt: TransactionReceiptData = {
   items: [],
 };
 
+describe('receipt block details', () => {
+  it('labels block zero and formats a zero timestamp', () => {
+    const html = renderToStaticMarkup(
+      <ReceiptModal isOpen receipt={{ ...receipt, blockNumber: 0, blockTime: 0 }} onClose={() => {}} />
+    );
+
+    expect(html).toContain('Block:');
+    expect(html).toContain('# 0');
+    expect(html).toContain('Time:');
+    expect(html).toContain(new Date(0).toLocaleString());
+  });
+
+  it('omits block details when the fields are absent', () => {
+    const html = renderToStaticMarkup(
+      <ReceiptModal isOpen receipt={receipt} onClose={() => {}} />
+    );
+
+    expect(html).not.toContain('Block:');
+    expect(html).not.toContain('Time:');
+  });
+});
+
 describe('receipt explorer links', () => {
   it('shows a simulated hash as text without a navigable link', () => {
     const html = renderToStaticMarkup(
