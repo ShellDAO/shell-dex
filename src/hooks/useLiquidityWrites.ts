@@ -271,7 +271,7 @@ export function useLiquidityActivityFeed(chainId?: SupportedChainId, owner?: str
     () => emptyActivities
   );
   return useMemo(
-    () => getRecentLiquidityActivities(chainId, owner, activities),
+    () => (owner ? getRecentLiquidityActivities(chainId, owner, activities) : []),
     [activities, chainId, owner]
   );
 }
