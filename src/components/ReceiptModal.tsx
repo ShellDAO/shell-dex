@@ -117,18 +117,20 @@ export function ReceiptModal({ isOpen, receipt, onClose }: ReceiptModalProps) {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between items-start">
               <span className="text-gray-600">Transaction:</span>
-              <a
-                href={explorerUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`font-mono text-xs ${
-                  receipt.isSimulated
-                    ? 'pointer-events-none text-gray-500'
-                    : 'text-blue-600 hover:text-blue-700'
-                }`}
-              >
-                {formatTxHash(receipt.transactionHash)} {receipt.isSimulated ? '(simulated)' : '↗'}
-              </a>
+              {receipt.isSimulated ? (
+                <span className="font-mono text-xs text-gray-500">
+                  {formatTxHash(receipt.transactionHash)} (simulated)
+                </span>
+              ) : (
+                <a
+                  href={explorerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-xs text-blue-600 hover:text-blue-700"
+                >
+                  {formatTxHash(receipt.transactionHash)} ↗
+                </a>
+              )}
             </div>
 
             {receipt.blockNumber && (
