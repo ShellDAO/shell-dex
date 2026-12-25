@@ -340,7 +340,8 @@ async function buildReceiptData({
   outputAmount: string;
   publicClient: PublicClient;
 }): Promise<TransactionReceiptData> {
-  const block = await publicClient.getBlock({ blockHash: receipt.blockHash });
+  // The receipt already establishes the swap outcome. Only the display time needs the block.
+  const block = await publicClient.getBlock({ blockHash: receipt.blockHash }).catch(() => undefined);
   const chain = supportedChains[chainId];
   const feeAmount = receipt.effectiveGasPrice
     ? formatFeeAmount(receipt.gasUsed * receipt.effectiveGasPrice, chain.nativeCurrency.decimals)
@@ -369,7 +370,7 @@ async function buildReceiptData({
         }
       : undefined,
     blockNumber: Number(receipt.blockNumber),
-    blockTime: Number(block.timestamp),
+    blockTime: block ? Number(block.timestamp) : undefined,
     confirmations: 1,
     chainId,
   };
