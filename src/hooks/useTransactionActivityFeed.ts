@@ -20,8 +20,14 @@ export function useTransactionActivityFeed(
     getTransactionActivitySnapshot,
     () => emptyActivities
   );
-  return useMemo(
-    () => (owner ? getRecentTransactionActivities(chainId, owner, activities) : []),
-    [activities, chainId, owner]
-  );
+  return useMemo(() => {
+    if (!owner) return [];
+
+    // Reverted swaps can still have quoted amounts in the cached activity.
+    return getRecentTransactionActivities(chainId, owner, activities).map((activity) =>
+      activity.kind === 'swap' && activity.status === 'failed'
+        ? { ...activity, tokenChanges: [] }
+        : activity
+    );
+  }, [activities, chainId, owner]);
 }

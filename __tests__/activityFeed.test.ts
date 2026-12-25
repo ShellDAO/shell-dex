@@ -41,6 +41,32 @@ describe('activity feed snapshots', () => {
     expect(useTransactionActivityFeed(42161, '0xdef')).toEqual([]);
   });
 
+  it('keeps failed swap receipts without presenting quotes as token transfers', () => {
+    const swap: TransactionActivityRecord = {
+      id: 'completed', kind: 'swap', status: 'success', chainId: 42161, owner: '0x456',
+      txHash: '0x5', title: 'Swap executed', summary: 'ETH → USDC', timestamp: 1,
+      tokenChanges: [
+        { symbol: 'ETH', amount: '1', direction: 'out' },
+        { symbol: 'USDC', amount: '2000', direction: 'in' },
+      ],
+    };
+    const failed: TransactionActivityRecord = {
+      ...swap, id: 'reverted', status: 'failed', txHash: '0x6', title: 'Swap failed', timestamp: 2,
+      receipt: {
+        chainId: 42161, transactionHash: '0x6', status: 'failed', title: 'Swap Failed',
+        items: [], fee: { amount: '0.001', currency: 'ETH' },
+      },
+    };
+    recordTransactionActivity(swap);
+    recordTransactionActivity(failed);
+
+    expect(useTransactionActivityFeed(42161, swap.owner)).toEqual([
+      { ...failed, tokenChanges: [] },
+      swap,
+    ]);
+    expect(failed.tokenChanges).toHaveLength(2);
+  });
+
   it('deduplicates matching transaction hashes only on the same chain', () => {
     const swap: TransactionActivityRecord = {
       id: '0x123-0x4', kind: 'swap', status: 'success', chainId: 42161, owner: '0x123',
