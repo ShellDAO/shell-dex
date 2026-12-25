@@ -8,6 +8,7 @@ const wallet = vi.hoisted(() => ({
   sendTransaction: vi.fn(),
   readContract: vi.fn(),
   waitForTransactionReceipt: vi.fn(),
+  getBlock: vi.fn(),
 }));
 
 // Exercise the async execution callback with isolated wallet transport and state setters.
@@ -39,6 +40,7 @@ function params(recipient: `0x${string}`): SwapExecutionParams {
     inputToken: { id: 'in', symbol: 'IN', name: 'Input', decimals: 6, addresses: { 42161: tokenIn } },
     outputToken: { id: 'out', symbol: 'OUT', name: 'Output', decimals: 6, addresses: { 42161: tokenOut } },
     onError: vi.fn(),
+    onSuccess: vi.fn(),
   };
 }
 
@@ -77,5 +79,61 @@ describe('swap preflight', () => {
     expect(wallet.sendTransaction).toHaveBeenCalledOnce();
     expect(wallet.sendTransaction).toHaveBeenCalledWith(expect.objectContaining({ to: tokenIn }));
     expect(input.onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Approval declined' }));
+  });
+});
+
+describe('swap receipt timestamps', () => {
+  const receipt = {
+    transactionHash: '0x01', blockHash: '0x02', blockNumber: 42n,
+    status: 'success', gasUsed: 21000n, effectiveGasPrice: 1000000000n,
+  };
+
+  beforeEach(() => {
+    wallet.readContract.mockResolvedValue(1000000n);
+    wallet.waitForTransactionReceipt.mockResolvedValue(receipt);
+    wallet.getBlock.mockRejectedValue(new Error('Block unavailable'));
+  });
+
+  it('keeps a successful receipt when the timestamp lookup fails', async () => {
+    const input = params(wallet.address as `0x${string}`);
+    await useSwapExecution().executeSwap(input);
+
+    expect(input.onError).not.toHaveBeenCalled();
+    expect(input.onSuccess).toHaveBeenCalledWith(expect.objectContaining({
+      status: 'success', transactionHash: '0x01', blockNumber: 42, blockTime: undefined,
+      fee: { amount: '0.000021', currency: 'ETH' },
+    }));
+    expect(wallet.sendTransaction).toHaveBeenCalledOnce();
+  });
+
+  it('preserves the revert and failed receipt when the block is unavailable', async () => {
+    wallet.waitForTransactionReceipt.mockResolvedValue({ ...receipt, status: 'reverted' });
+    const input = params(wallet.address as `0x${string}`);
+    await useSwapExecution().executeSwap(input);
+
+    expect(input.onSuccess).not.toHaveBeenCalled();
+    expect(input.onError).toHaveBeenCalledWith(expect.objectContaining({
+      message: 'Swap transaction reverted.',
+      receiptData: expect.objectContaining({ status: 'failed', transactionHash: '0x01' }),
+    }));
+  });
+
+  it('includes the timestamp when the block is available', async () => {
+    wallet.getBlock.mockResolvedValue({ timestamp: 1700000000n });
+    const input = params(wallet.address as `0x${string}`);
+    await useSwapExecution().executeSwap(input);
+
+    expect(wallet.getBlock).toHaveBeenCalledWith({ blockHash: receipt.blockHash });
+    expect(input.onSuccess).toHaveBeenCalledWith(expect.objectContaining({ blockTime: 1700000000 }));
+  });
+
+  it('still reports a failure to obtain the receipt itself', async () => {
+    wallet.waitForTransactionReceipt.mockRejectedValue(new Error('Receipt unavailable'));
+    const input = params(wallet.address as `0x${string}`);
+    await useSwapExecution().executeSwap(input);
+
+    expect(wallet.getBlock).not.toHaveBeenCalled();
+    expect(input.onSuccess).not.toHaveBeenCalled();
+    expect(input.onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Receipt unavailable' }));
   });
 });
