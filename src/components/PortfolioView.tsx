@@ -98,7 +98,8 @@ export function PortfolioView() {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
   const [activityRange, setActivityRange] = useState<ActivityRange>('7d');
   const portfolio = usePortfolioSnapshot(effectiveChainId, address);
-  const balanceNotice = isConnected && portfolio.data.usedFallbackBalances
+  const showMix = isConnected && !portfolio.isLoading;
+  const balanceNotice = showMix && portfolio.data.usedFallbackBalances
     ? 'Includes simulated wallet balances.'
     : null;
   const activityFeed = useTransactionActivityFeed(effectiveChainId, address);
@@ -236,17 +237,17 @@ export function PortfolioView() {
               <div className="rounded-xl bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Wallet value</p>
                 <p className="mt-2 text-lg font-semibold text-gray-900">
-                  {isConnected ? formatUSD(portfolio.data.totalWalletValueUsd) : '—'}
+                  {showMix ? formatUSD(portfolio.data.totalWalletValueUsd) : '—'}
                 </p>
                 {balanceNotice && <p className="mt-1 text-xs text-amber-700">{balanceNotice}</p>}
-                <p className="mt-1 text-xs text-gray-500">{liquidSharePercent.toFixed(1)}% of total</p>
+                {showMix && <p className="mt-1 text-xs text-gray-500">{liquidSharePercent.toFixed(1)}% of total</p>}
               </div>
               <div className="rounded-xl bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">LP value</p>
                 <p className="mt-2 text-lg font-semibold text-gray-900">
-                  {isConnected ? formatUSD(portfolio.data.totalLiquidityValueUsd) : '—'}
+                  {showMix ? formatUSD(portfolio.data.totalLiquidityValueUsd) : '—'}
                 </p>
-                <p className="mt-1 text-xs text-gray-500">{lpSharePercent.toFixed(1)}% of total</p>
+                {showMix && <p className="mt-1 text-xs text-gray-500">{lpSharePercent.toFixed(1)}% of total</p>}
               </div>
             </div>
 
@@ -254,13 +255,13 @@ export function PortfolioView() {
               <div className="rounded-xl bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">LP fees / 24h</p>
                 <p className="mt-2 text-lg font-semibold text-gray-900">
-                  {isConnected ? formatUSD(portfolio.data.totalFees24hUsd) : '—'}
+                  {showMix ? formatUSD(portfolio.data.totalFees24hUsd) : '—'}
                 </p>
               </div>
               <div className="rounded-xl bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Assets tracked</p>
                 <p className="mt-2 text-lg font-semibold text-gray-900">
-                  {isConnected ? portfolio.data.walletAssets.length : '—'}
+                  {showMix ? portfolio.data.walletAssets.length : '—'}
                 </p>
               </div>
             </div>
