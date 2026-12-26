@@ -49,6 +49,7 @@ export interface PortfolioValuation {
 
 // In-memory price cache (production would use Redis or persistent store)
 const priceCache = new Map<string, PriceCache>();
+const pendingPrices = new Map<string, Promise<PriceCache>>();
 
 // Default cache TTL: 5 minutes
 const DEFAULT_CACHE_TTL = 5 * 60 * 1000;
@@ -66,38 +67,41 @@ export async function getTokenPrice(
   token: Token,
   forceRefresh = false
 ): Promise<TokenPrice> {
-  const cacheKey = `${token.id}_usd`;
-
-  // Check cache if not forcing refresh
-  if (!forceRefresh) {
-    const cached = priceCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < cached.ttl) {
-      return {
-        tokenId: token.id,
-        symbol: token.symbol,
-        priceUSD: cached.priceUSD,
-        lastUpdated: cached.timestamp,
-      };
-    }
-  }
-
-  // Fetch fresh price
-  const price = await fetchTokenPriceFromAPI(token);
-
-  // Update cache
-  priceCache.set(cacheKey, {
-    tokenId: token.id,
-    priceUSD: price,
-    timestamp: Date.now(),
-    ttl: DEFAULT_CACHE_TTL,
-  });
-
+  const entry = await getPriceEntry(token, forceRefresh);
   return {
     tokenId: token.id,
     symbol: token.symbol,
-    priceUSD: price,
-    lastUpdated: Date.now(),
+    priceUSD: entry.priceUSD,
+    lastUpdated: entry.timestamp,
   };
+}
+
+async function getPriceEntry(token: Token, forceRefresh: boolean): Promise<PriceCache> {
+  const cacheKey = `${token.id}_usd`;
+  if (!forceRefresh) {
+    const cached = priceCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < cached.ttl) return cached;
+
+    const pending = pendingPrices.get(cacheKey);
+    if (pending) return pending;
+  }
+
+  const request = fetchTokenPriceFromAPI(token).then(priceUSD => ({
+    tokenId: token.id,
+    priceUSD,
+    timestamp: Date.now(),
+    ttl: DEFAULT_CACHE_TTL,
+  }));
+  pendingPrices.set(cacheKey, request);
+
+  try {
+    const entry = await request;
+    // A refresh or cache clear may have superseded this request.
+    if (pendingPrices.get(cacheKey) === request) priceCache.set(cacheKey, entry);
+    return entry;
+  } finally {
+    if (pendingPrices.get(cacheKey) === request) pendingPrices.delete(cacheKey);
+  }
 }
 
 /**
@@ -258,6 +262,7 @@ export function calculatePortfolioChange24h(
  */
 export function clearPriceCache(): void {
   priceCache.clear();
+  pendingPrices.clear();
 }
 
 /**
