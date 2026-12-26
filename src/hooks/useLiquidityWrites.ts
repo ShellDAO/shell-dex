@@ -22,6 +22,7 @@ import {
   type LiquidityPoolDetail,
   type LiquidityPosition,
 } from '@/lib/liquidityRead';
+import { formatTokenAmount } from '@/lib/formatTokenAmount';
 import { isNativeTokenAddress } from '@/lib/tokenApproval';
 
 const SIMULATED_SPENDER_ADDRESS =
@@ -415,17 +416,6 @@ function parseAmount(value: string, symbol: string): number {
   }
 
   return amount;
-}
-
-function formatTokenAmount(value: number): string {
-  if (value >= 1000) {
-    return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  }
-
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: value < 1 ? 2 : 0,
-    maximumFractionDigits: 4,
-  });
 }
 
 function waitForSimulation() {

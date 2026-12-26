@@ -12,19 +12,9 @@ import {
   useLiquidityPools,
   useUserLiquidityPositions,
 } from '@/hooks';
+import { formatTokenAmount } from '@/lib/formatTokenAmount';
 import { formatUSD } from '@/lib/priceOracle';
 import { ReceiptModal, useReceiptModal } from '@/components/ReceiptModal';
-
-function formatTokenAmount(value: number): string {
-  if (value >= 1000) {
-    return value.toLocaleString(undefined, { maximumFractionDigits: 0 });
-  }
-
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: value < 1 ? 2 : 0,
-    maximumFractionDigits: 4,
-  });
-}
 
 function formatPercent(value: number): string {
   return `${value.toFixed(2)}%`;
@@ -82,10 +72,10 @@ function PositionCard({
         <div className="rounded-xl bg-gray-50 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Deposited</p>
           <p className="mt-2 font-medium text-gray-900">
-            {formatTokenAmount(token0Amount)} {token0Symbol}
+            {formatTokenAmount(token0Amount, 0)} {token0Symbol}
           </p>
           <p className="mt-1 font-medium text-gray-900">
-            {formatTokenAmount(token1Amount)} {token1Symbol}
+            {formatTokenAmount(token1Amount, 0)} {token1Symbol}
           </p>
         </div>
         <div className="rounded-xl bg-gray-50 p-3">
@@ -401,7 +391,7 @@ export function LiquidityPanel() {
                       Reserve {selectedPool.token0.symbol}
                     </p>
                     <p className="mt-2 font-medium text-gray-900">
-                      {formatTokenAmount(selectedPool.reserve0)}
+                      {formatTokenAmount(selectedPool.reserve0, 0)}
                     </p>
                   </div>
                   <div className="rounded-xl bg-gray-50 p-4">
@@ -409,7 +399,7 @@ export function LiquidityPanel() {
                       Reserve {selectedPool.token1.symbol}
                     </p>
                     <p className="mt-2 font-medium text-gray-900">
-                      {formatTokenAmount(selectedPool.reserve1)}
+                      {formatTokenAmount(selectedPool.reserve1, 0)}
                     </p>
                   </div>
                 </div>
@@ -535,7 +525,7 @@ export function LiquidityPanel() {
                         <span>{selectedPool.token0.symbol} out</span>
                         <span className="font-semibold text-gray-900">
                           {removePreview
-                            ? `${formatTokenAmount(removePreview.amount0)} ${selectedPool.token0.symbol}`
+                            ? `${formatTokenAmount(removePreview.amount0, 0)} ${selectedPool.token0.symbol}`
                             : '—'}
                         </span>
                       </div>
@@ -543,7 +533,7 @@ export function LiquidityPanel() {
                         <span>{selectedPool.token1.symbol} out</span>
                         <span className="font-semibold text-gray-900">
                           {removePreview
-                            ? `${formatTokenAmount(removePreview.amount1)} ${selectedPool.token1.symbol}`
+                            ? `${formatTokenAmount(removePreview.amount1, 0)} ${selectedPool.token1.symbol}`
                             : '—'}
                         </span>
                       </div>
@@ -647,8 +637,8 @@ export function LiquidityPanel() {
                       </span>
                     </div>
                     <p className="mt-1">
-                      {formatTokenAmount(activity.token0Amount)} {activity.token0.symbol} •{' '}
-                      {formatTokenAmount(activity.token1Amount)} {activity.token1.symbol}
+                      {formatTokenAmount(activity.token0Amount, 0)} {activity.token0.symbol} •{' '}
+                      {formatTokenAmount(activity.token1Amount, 0)} {activity.token1.symbol}
                     </p>
                     <p className="mt-1 text-xs text-blue-700">
                       Share delta {formatPercent(activity.sharePercentDelta)}
