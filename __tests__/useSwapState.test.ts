@@ -47,3 +47,25 @@ it.each(['exactIn', 'exactOut'] as const)('keeps %s amounts in sync when selecti
   expect(after.outputAmount).toBe(alternative.expectedOutput);
   expect(after.quoteTimestamp).toBe(before.quoteTimestamp);
 });
+
+it.each(['exactIn', 'exactOut'] as const)('keeps the %s amount when changing the other token', async tradeType => {
+  configureRouter({ routerApiUrl: '', useFixtures: true });
+  renderSwap().setInputToken(getToken('usdc')!);
+  renderSwap().setOutputToken(getToken('usdt')!);
+  if (tradeType === 'exactIn') renderSwap().setInputAmount('10');
+  else renderSwap().setOutputAmount('10');
+  await renderSwap().refreshQuote();
+  const quoted = renderSwap();
+  expect(quoted.quote?.tradeType).toBe(tradeType);
+
+  if (tradeType === 'exactIn') quoted.setOutputToken(getToken('dai')!);
+  else quoted.setInputToken(getToken('dai')!);
+  const changed = renderSwap();
+  expect(changed.quote).toBeNull();
+  expect([changed.inputAmount, changed.outputAmount]).toEqual(
+    tradeType === 'exactIn' ? [quoted.inputAmount, ''] : ['', quoted.outputAmount]
+  );
+
+  await changed.refreshQuote();
+  expect(renderSwap().quote?.tradeType).toBe(tradeType);
+});
