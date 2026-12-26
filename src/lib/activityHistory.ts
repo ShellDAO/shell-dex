@@ -213,6 +213,10 @@ export function buildLiquidityTransactionActivity(
   };
 }
 
+function activityTimestamp(blockTime?: number): number {
+  return typeof blockTime === 'number' && Number.isFinite(blockTime) ? blockTime * 1000 : Date.now();
+}
+
 export function buildSwapTransactionActivity({
   chainId,
   owner,
@@ -230,8 +234,6 @@ export function buildSwapTransactionActivity({
   inputAmount: string;
   outputAmount: string;
 }): TransactionActivityRecord {
-  const timestamp = receipt.blockTime ? receipt.blockTime * 1000 : Date.now();
-
   return {
     id: `${owner.toLowerCase()}-${receipt.transactionHash}`,
     kind: 'swap',
@@ -241,7 +243,7 @@ export function buildSwapTransactionActivity({
     txHash: receipt.transactionHash,
     title: receipt.status === 'success' ? 'Swap executed' : 'Swap failed',
     summary: `${inputToken.symbol} → ${outputToken.symbol}`,
-    timestamp,
+    timestamp: activityTimestamp(receipt.blockTime),
     receipt,
     tokenChanges: [
       {
@@ -277,8 +279,6 @@ export function buildBridgeTransactionActivity({
   inputAmount: string;
   outputAmount: string;
 }): TransactionActivityRecord {
-  const timestamp = receipt.blockTime ? receipt.blockTime * 1000 : Date.now();
-
   return {
     id: `${owner.toLowerCase()}-${receipt.transactionHash}-bridge`,
     kind: 'bridge',
@@ -288,7 +288,7 @@ export function buildBridgeTransactionActivity({
     txHash: receipt.transactionHash,
     title: receipt.status === 'success' ? 'Bridge delivered' : 'Bridge failed',
     summary: `${sourceChainName} → ${destinationChainName}`,
-    timestamp,
+    timestamp: activityTimestamp(receipt.blockTime),
     receipt,
     tokenChanges: [
       {

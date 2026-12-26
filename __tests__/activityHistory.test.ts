@@ -58,3 +58,29 @@ describe('cached transaction activity', () => {
     );
   });
 });
+
+describe('activity timestamps', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it.each([
+    { blockTime: 0, expected: 0 },
+    { blockTime: 42, expected: 42000 },
+    { blockTime: undefined, expected: 123456 },
+  ])('records swap and bridge times for blockTime $blockTime', async ({ blockTime, expected }) => {
+    const history = await import('@/lib/activityHistory');
+    vi.spyOn(Date, 'now').mockReturnValue(123456);
+    const token = { id: 'eth', symbol: 'ETH', name: 'Ether', decimals: 18, addresses: {} };
+    const params = {
+      chainId: swap.chainId, owner: swap.owner, inputAmount: '1', outputAmount: '2',
+      receipt: { ...swap.receipt!, blockTime },
+    };
+
+    const trade = history.buildSwapTransactionActivity({
+      ...params, inputToken: token, outputToken: { ...token, id: 'usdc', symbol: 'USDC' },
+    });
+    const bridge = history.buildBridgeTransactionActivity({
+      ...params, token, sourceChainName: 'Arbitrum', destinationChainName: 'Shell',
+    });
+    expect([trade.timestamp, bridge.timestamp]).toEqual([expected, expected]);
+  });
+});
