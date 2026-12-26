@@ -67,6 +67,29 @@ describe('activity feed snapshots', () => {
     expect(failed.tokenChanges).toHaveLength(2);
   });
 
+  it('only exposes receipts matching the activity chain, hash and status', () => {
+    const swap: TransactionActivityRecord = {
+      id: 'receipt-check', kind: 'swap', status: 'success', chainId: 42161, owner: '0x789',
+      txHash: '0xabc', title: 'Swap', summary: '', timestamp: 1, tokenChanges: [],
+    };
+    const receipt = {
+      chainId: swap.chainId, transactionHash: '0xABC', status: swap.status, title: 'Swap', items: [],
+    };
+    recordTransactionActivity({ ...swap, receipt });
+    expect(useTransactionActivityFeed(swap.chainId, swap.owner)).toEqual([{ ...swap, receipt }]);
+
+    for (const conflict of [
+      { ...receipt, chainId: 424242 as const },
+      { ...receipt, transactionHash: '0xdef' },
+      { ...receipt, status: 'failed' as const },
+    ]) {
+      const activity = { ...swap, receipt: conflict };
+      recordTransactionActivity(activity);
+      expect(useTransactionActivityFeed(swap.chainId, swap.owner)).toEqual([swap]);
+      expect(activity.receipt).toBe(conflict);
+    }
+  });
+
   it('deduplicates matching transaction hashes only on the same chain', () => {
     const swap: TransactionActivityRecord = {
       id: '0x123-0x4', kind: 'swap', status: 'success', chainId: 42161, owner: '0x123',
