@@ -98,8 +98,9 @@ export function PortfolioView() {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
   const [activityRange, setActivityRange] = useState<ActivityRange>('7d');
   const portfolio = usePortfolioSnapshot(effectiveChainId, address);
-  const showMix = isConnected && !portfolio.isLoading;
-  const balanceNotice = showMix && portfolio.data.usedFallbackBalances
+  const showWallet = isConnected && !portfolio.isLoading;
+  const showMix = showWallet && !portfolio.positionsUnavailable;
+  const balanceNotice = showWallet && portfolio.data.usedFallbackBalances
     ? 'Includes simulated wallet balances.'
     : null;
   const activityFeed = useTransactionActivityFeed(effectiveChainId, address);
@@ -130,8 +131,12 @@ export function PortfolioView() {
         />
         <SummaryCard
           title="Total portfolio"
-          value={isConnected ? (portfolio.isLoading ? 'Loading...' : formatUSD(portfolio.data.totalValueUsd)) : '—'}
-          detail={balanceNotice ?? 'Wallet balances plus LP positions.'}
+          value={showMix
+            ? formatUSD(portfolio.data.totalValueUsd)
+            : isConnected && portfolio.isLoading ? 'Loading...' : '—'}
+          detail={showWallet && portfolio.positionsUnavailable
+            ? 'LP value unavailable.'
+            : balanceNotice ?? 'Wallet balances plus LP positions.'}
         />
         <SummaryCard
           title="Recent activity"
@@ -237,7 +242,7 @@ export function PortfolioView() {
               <div className="rounded-xl bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Wallet value</p>
                 <p className="mt-2 text-lg font-semibold text-gray-900">
-                  {showMix ? formatUSD(portfolio.data.totalWalletValueUsd) : '—'}
+                  {showWallet ? formatUSD(portfolio.data.totalWalletValueUsd) : '—'}
                 </p>
                 {balanceNotice && <p className="mt-1 text-xs text-amber-700">{balanceNotice}</p>}
                 {showMix && <p className="mt-1 text-xs text-gray-500">{liquidSharePercent.toFixed(1)}% of total</p>}
@@ -261,7 +266,7 @@ export function PortfolioView() {
               <div className="rounded-xl bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Assets tracked</p>
                 <p className="mt-2 text-lg font-semibold text-gray-900">
-                  {showMix ? portfolio.data.walletAssets.length : '—'}
+                  {showWallet ? portfolio.data.walletAssets.length : '—'}
                 </p>
               </div>
             </div>
@@ -273,6 +278,8 @@ export function PortfolioView() {
                 </div>
               ) : portfolio.isLoading ? (
                 <div className="rounded-xl bg-gray-50 p-4">Loading LP positions…</div>
+              ) : portfolio.positionsUnavailable ? (
+                <p role="alert" className="text-red-700">Could not load LP positions.</p>
               ) : portfolio.data.positions.length ? (
                 portfolio.data.positions.map((position) => (
                   <div key={position.id} className="rounded-xl bg-gray-50 p-4">
