@@ -331,6 +331,7 @@ export function SwapPanel() {
           <RouteSelector
             routes={swap.availableRoutes}
             selectedRouteId={swap.selectedRouteId}
+            tradeType={swap.quote.tradeType}
             outputSymbol={swap.outputToken?.symbol}
             disabled={execution.state.isLoading || swap.isLoadingQuote}
             onSelectRoute={swap.selectRoute}

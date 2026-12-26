@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { RouteSelector } from '@/components/RouteSelector';
 import { getToken } from '@/config/tokens';
-import { buildDeterministicFixtureRoutes } from '@/lib/multiHopRouter';
+import { buildDeterministicFixtureRoutes, discoverMultiHopRoutes } from '@/lib/multiHopRouter';
 
 const routes = buildDeterministicFixtureRoutes(getToken('usdc')!, getToken('usdt')!, '1', 42161).slice(0, 2);
 
@@ -47,6 +47,32 @@ describe('route output amounts', () => {
       />
     );
 
+    expect(html.match(/>Out</g)).toHaveLength(2);
     expect(html).toContain(`>${display} ETH<`);
   });
+});
+
+it('compares the required inputs when all routes deliver the same output', () => {
+  const inputs = ['1.00000001', '1.00000002'];
+  const alternatives = discoverMultiHopRoutes(
+    inputs.map(inputAmount => ({ inputAmount, outputAmount: '10' })),
+    getToken('eth')!, getToken('usdt')!, '10', 42161, { tradeType: 'exactOut' }
+  );
+  const html = renderToStaticMarkup(
+    <RouteSelector
+      routes={alternatives}
+      selectedRouteId={alternatives[0].id}
+      tradeType="exactOut"
+      outputSymbol="USDT"
+      onSelectRoute={() => {}}
+    />
+  );
+
+  // One desktop heading and a mobile label on each route.
+  expect(html.match(/>In</g)).toHaveLength(3);
+  for (const input of inputs) {
+    const display = Number(input).toLocaleString(undefined, { maximumFractionDigits: 8 });
+    expect(html).toContain(`>${display} ETH<`);
+  }
+  expect(html).not.toContain('>10 USDT<');
 });
