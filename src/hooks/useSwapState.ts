@@ -117,8 +117,14 @@ export function useSwapState(): SwapStateType {
     setQuoteError(null);
   }, [chainId]);
 
-  const clearQuoteState = useCallback(() => {
+  const clearQuoteState = useCallback((nextTradeType: SwapQuote['tradeType']) => {
     quoteRequestId.current += 1;
+    setTradeType(nextTradeType);
+    if (nextTradeType === 'exactIn') {
+      setOutputAmount('');
+    } else {
+      setInputAmount('');
+    }
     setIsLoadingQuote(false);
     setQuoteData(null);
     setAvailableRoutes([]);
@@ -131,31 +137,25 @@ export function useSwapState(): SwapStateType {
     if (outputToken?.id === token.id) {
       setOutputToken(inputToken);
     }
-    setTradeType('exactIn');
-    clearQuoteState();
-  }, [clearQuoteState, inputToken, outputToken]);
+    clearQuoteState(tradeType);
+  }, [clearQuoteState, inputToken, outputToken, tradeType]);
 
   const handleSetOutputToken = useCallback((token: Token) => {
     setOutputToken(token);
     if (inputToken?.id === token.id) {
       setInputToken(outputToken);
     }
-    setTradeType('exactIn');
-    clearQuoteState();
-  }, [clearQuoteState, inputToken, outputToken]);
+    clearQuoteState(tradeType);
+  }, [clearQuoteState, inputToken, outputToken, tradeType]);
 
   const handleSetInputAmount = useCallback((amount: string) => {
     setInputAmount(amount);
-    setOutputAmount('');
-    setTradeType('exactIn');
-    clearQuoteState();
+    clearQuoteState('exactIn');
   }, [clearQuoteState]);
 
   const handleSetOutputAmount = useCallback((amount: string) => {
     setOutputAmount(amount);
-    setInputAmount('');
-    setTradeType('exactOut');
-    clearQuoteState();
+    clearQuoteState('exactOut');
   }, [clearQuoteState]);
 
   const handleSetQuote = useCallback((newQuote: SwapQuote) => {
