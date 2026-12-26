@@ -169,7 +169,7 @@ export function recordTransactionActivity(activity: TransactionActivityRecord) {
       if (existing.chainId !== activity.chainId) return true;
       if (existing.id === activity.id) return false;
       return (
-        existing.txHash !== activity.txHash ||
+        existing.txHash.toLowerCase() !== activity.txHash.toLowerCase() ||
         existing.kind !== activity.kind ||
         existing.owner.toLowerCase() !== activity.owner.toLowerCase()
       );
