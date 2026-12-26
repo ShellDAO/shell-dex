@@ -230,7 +230,8 @@ function extractRouteCandidates(response: Record<string, unknown>): unknown[] {
 
 function resolveExpireTime(expireTime: unknown): number {
   const parsed = typeof expireTime === 'number' ? expireTime : Number(expireTime);
-  if (Number.isFinite(parsed) && parsed > Date.now()) {
+  // An elapsed deadline still belongs to the quote, even when switching routes.
+  if (Number.isFinite(parsed) && parsed > 0) {
     return parsed;
   }
   return Date.now() + DEFAULT_QUOTE_TTL_MS;

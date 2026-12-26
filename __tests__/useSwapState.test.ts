@@ -5,10 +5,17 @@ import { configureRouter, getQuote } from '@/lib/swapRouter';
 
 // Retain state across calls to the hook without mounting a wallet provider.
 const state: unknown[] = [];
+const effects = new Map<number, { deps: unknown[]; cleanup?: () => void }>();
 let cursor = 0;
 vi.mock('react', () => ({
   useCallback: (callback: unknown) => callback,
-  useEffect: () => {},
+  useEffect: (setup: () => (() => void) | undefined, deps: unknown[]) => {
+    const index = cursor++;
+    const previous = effects.get(index);
+    if (previous && deps.every((dep, i) => Object.is(dep, previous.deps[i]))) return;
+    previous?.cleanup?.();
+    effects.set(index, { deps, cleanup: setup() });
+  },
   useRef: (current: unknown) => ({ current }),
   useState: (initial: unknown) => {
     const index = cursor++;
@@ -24,6 +31,8 @@ function renderSwap() {
 }
 
 afterEach(() => {
+  for (const effect of effects.values()) effect.cleanup?.();
+  effects.clear();
   state.length = 0;
   vi.useRealTimers();
 });
@@ -84,4 +93,43 @@ it.each(['amount', 'token'])('clears the previous precision error when the %s ch
   const changed = renderSwap();
   expect(changed.quoteError).toBeNull();
   expect(changed.lastError).toBe(failed.quoteError);
+});
+
+async function getFixtureQuote() {
+  vi.useFakeTimers();
+  configureRouter({ routerApiUrl: '', useFixtures: true });
+  const pending = getQuote(getToken('usdc')!, getToken('usdt')!, '10', 42161);
+  await vi.runAllTimersAsync();
+  return pending;
+}
+
+it('does not renew an expired quote when selecting a different route', async () => {
+  const quote = await getFixtureQuote();
+  const expireTime = Date.now() + 1000;
+  renderSwap().setQuote({ ...quote, expireTime });
+  expect(renderSwap().quoteExpired).toBe(false);
+
+  vi.advanceTimersByTime(1000);
+  await renderSwap().selectRoute(quote.routes[1].id);
+  expect(renderSwap().quote?.expireTime).toBe(expireTime);
+  expect(renderSwap().quoteExpired).toBe(true);
+});
+
+it('expires at the earlier deadline and cancels the timer when the input changes', async () => {
+  const quote = await getFixtureQuote();
+  renderSwap().setQuote({ ...quote, expireTime: Date.now() + 1000 });
+  expect(renderSwap().quoteExpired).toBe(false);
+  expect(vi.getTimerCount()).toBe(1);
+  vi.advanceTimersByTime(1000);
+  expect(renderSwap().quoteExpired).toBe(true);
+
+  renderSwap().setQuote({ ...quote, expireTime: Date.now() + 60000 });
+  expect(renderSwap().quoteExpired).toBe(false);
+  vi.advanceTimersByTime(30000);
+  expect(renderSwap().quoteExpired).toBe(true);
+
+  renderSwap().setQuote({ ...quote, expireTime: Date.now() + 5000 });
+  renderSwap().setInputAmount('');
+  expect(renderSwap().quoteExpired).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
 });

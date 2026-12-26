@@ -127,6 +127,9 @@ export function SwapPanel() {
       return;
     }
 
+    // A background tab can delay the expiry timer beyond the deadline.
+    if (swap.quoteExpired || Date.now() >= swap.quoteExpiresAt) return;
+
     await execution.executeSwap({
       quote: swap.quote as SwapQuote,
       slippageTolerance,

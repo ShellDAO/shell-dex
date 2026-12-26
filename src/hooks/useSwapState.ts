@@ -38,6 +38,7 @@ export interface SwapStateType {
   availableRoutes: SwapRoute[];
   selectedRouteId: string | null;
   quoteTimestamp: number;
+  quoteExpiresAt: number;
   quoteExpired: boolean;
   isLoadingQuote: boolean;
   quoteError: string | null;
@@ -94,12 +95,20 @@ export function useSwapState(): SwapStateType {
   const [availableRoutes, setAvailableRoutes] = useState<SwapRoute[]>([]);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
   const [quoteTimestamp, setQuoteTimestamp] = useState(0);
+  const [expiredAt, setExpiredAt] = useState(0);
   const [isLoadingQuote, setIsLoadingQuote] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
 
   const selectedRoute = quote?.selectedRoute ?? availableRoutes.find(route => route.id === selectedRouteId) ?? null;
-  const quoteExpired = quote && (Date.now() - quoteTimestamp > QUOTE_EXPIRY_MS);
+  const quoteExpiresAt = quote ? Math.min(quote.expireTime, quoteTimestamp + QUOTE_EXPIRY_MS) : 0;
+  const quoteExpired = !!quote && (expiredAt === quoteExpiresAt || Date.now() >= quoteExpiresAt);
+
+  useEffect(() => {
+    if (!quoteExpiresAt || quoteExpired) return;
+    const timer = setTimeout(() => setExpiredAt(quoteExpiresAt), quoteExpiresAt - Date.now());
+    return () => clearTimeout(timer);
+  }, [quoteExpiresAt, quoteExpired]);
 
   useEffect(() => {
     quoteRequestId.current += 1;
@@ -259,7 +268,8 @@ export function useSwapState(): SwapStateType {
     availableRoutes,
     selectedRouteId,
     quoteTimestamp,
-    quoteExpired: !!quoteExpired,
+    quoteExpiresAt,
+    quoteExpired,
     isLoadingQuote,
     quoteError,
     lastError,
