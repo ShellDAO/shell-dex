@@ -87,6 +87,15 @@ function isCachedActivity(row: unknown): row is TransactionActivityRecord {
     );
 }
 
+function isSameActivity(a: TransactionActivityRecord, b: TransactionActivityRecord): boolean {
+  if (a.chainId !== b.chainId) return false;
+  return a.id === b.id || (
+    a.kind === b.kind &&
+    a.owner.toLowerCase() === b.owner.toLowerCase() &&
+    a.txHash.toLowerCase() === b.txHash.toLowerCase()
+  );
+}
+
 function hydrateActivityStore() {
   if (didHydrateStore || typeof window === 'undefined') {
     return;
@@ -102,7 +111,14 @@ function hydrateActivityStore() {
 
     const parsed: unknown = JSON.parse(serialized);
     if (Array.isArray(parsed)) {
-      activityStore = parsed.filter(isCachedActivity);
+      // Records are saved newest first. Older caches may contain mixed-case duplicates.
+      const restored: TransactionActivityRecord[] = [];
+      for (const row of parsed) {
+        if (!isCachedActivity(row) || restored.some(existing => isSameActivity(existing, row))) continue;
+        restored.push(row);
+        if (restored.length === MAX_TRANSACTION_ACTIVITY_ITEMS) break;
+      }
+      activityStore = restored;
     }
   } catch (error) {
     console.error('Failed to hydrate transaction activity store:', error);
@@ -159,15 +175,7 @@ export function recordTransactionActivity(activity: TransactionActivityRecord) {
 
   activityStore = [
     activity,
-    ...activityStore.filter((existing) => {
-      if (existing.chainId !== activity.chainId) return true;
-      if (existing.id === activity.id) return false;
-      return (
-        existing.txHash.toLowerCase() !== activity.txHash.toLowerCase() ||
-        existing.kind !== activity.kind ||
-        existing.owner.toLowerCase() !== activity.owner.toLowerCase()
-      );
-    }),
+    ...activityStore.filter(existing => !isSameActivity(existing, activity)),
   ].slice(0, MAX_TRANSACTION_ACTIVITY_ITEMS);
 
   persistActivityStore();
