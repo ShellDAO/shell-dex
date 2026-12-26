@@ -98,6 +98,9 @@ export function PortfolioView() {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
   const [activityRange, setActivityRange] = useState<ActivityRange>('7d');
   const portfolio = usePortfolioSnapshot(effectiveChainId, address);
+  const balanceNotice = isConnected && portfolio.data.usedFallbackBalances
+    ? 'Includes simulated wallet balances.'
+    : null;
   const activityFeed = useTransactionActivityFeed(effectiveChainId, address);
   const filteredActivity = useMemo(
     () =>
@@ -127,7 +130,7 @@ export function PortfolioView() {
         <SummaryCard
           title="Total portfolio"
           value={isConnected ? (portfolio.isLoading ? 'Loading...' : formatUSD(portfolio.data.totalValueUsd)) : '—'}
-          detail="Wallet balances plus LP positions."
+          detail={balanceNotice ?? 'Wallet balances plus LP positions.'}
         />
         <SummaryCard
           title="Recent activity"
@@ -189,7 +192,7 @@ export function PortfolioView() {
                             </div>
                             {asset.source === 'simulated' ? (
                               <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
-                                fallback
+                                simulated
                               </span>
                             ) : null}
                           </div>
@@ -218,10 +221,10 @@ export function PortfolioView() {
             </div>
           )}
 
-          {portfolio.data.usedFallbackBalances ? (
+          {balanceNotice ? (
             <p className="mt-4 text-xs text-amber-700">
-              Some token reads fell back to deterministic wallet-linked balances because the active
-              network does not expose every token contract yet.
+              Some balances could not be read from the network. Rows marked simulated use example
+              amounts that count toward the totals and percentages shown here.
             </p>
           ) : null}
         </div>
@@ -235,6 +238,7 @@ export function PortfolioView() {
                 <p className="mt-2 text-lg font-semibold text-gray-900">
                   {isConnected ? formatUSD(portfolio.data.totalWalletValueUsd) : '—'}
                 </p>
+                {balanceNotice && <p className="mt-1 text-xs text-amber-700">{balanceNotice}</p>}
                 <p className="mt-1 text-xs text-gray-500">{liquidSharePercent.toFixed(1)}% of total</p>
               </div>
               <div className="rounded-xl bg-gray-50 p-4">
