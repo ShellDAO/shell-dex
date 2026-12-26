@@ -4,14 +4,12 @@ Shell DEX MVP frontend built with Next.js, wagmi, viem, and TanStack Query.
 
 ## MVP scope
 
-The current app ships four wallet-driven surfaces. Some features remain
-partially simulated or fixture-backed pending final contract deployments — see
-**Current limitations** for details.
+The [app](src/components/DexShell.tsx) currently exposes only **Swap**.
+You can select tokens, compare routes and adjust slippage. Wallet approvals
+and swap submission require a quote with executable calldata.
 
-- **Swap** — token selection, route-aware quoting, route selection, slippage controls, approvals, submission, and receipts
-- **Pools** — liquidity pool summaries, wallet LP positions, add/remove flows, and liquidity activity
-- **Portfolio** — wallet balances, pricing, LP exposure, portfolio mix, and shared activity/history
-- **Bridge** — Arbitrum One ↔ Shell Testnet bridge quotes, readiness checks, staged execution, and bridge history
+The [view selector](src/hooks/useDexView.ts) recognizes `#swap`. Opening
+`#pools`, `#portfolio` or `#bridge` also displays Swap.
 
 ## Supported chains
 
@@ -46,6 +44,12 @@ Some Shell Testnet token addresses are still placeholders until final contracts 
 - Supports direct and multi-hop route presentation
 - Uses wallet-backed approvals and swap submission when the selected quote includes executable calldata
 - Stores successful/failed swap receipts in the shared activity feed
+
+## Components outside the current UI
+
+The repository includes [Pools](src/components/LiquidityPanel.tsx),
+[Portfolio](src/components/PortfolioView.tsx) and [Bridge](src/components/BridgePanel.tsx)
+for development. The notes below describe those components.
 
 ### Pools
 
