@@ -296,6 +296,9 @@ export function getPriceCacheStats(): {
  * Format USD value for display.
  */
 export function formatUSD(value: number): string {
+  if (value > 0 && value < 0.01) {
+    return '<$0.01';
+  }
   if (value >= 1_000_000) {
     return `$${(value / 1_000_000).toFixed(2)}M`;
   }

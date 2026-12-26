@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { getToken } from '@/config/tokens';
-import { clearPriceCache, getPriceCacheStats, getTokenPrice, getTokenPrices } from '@/lib/priceOracle';
+import { clearPriceCache, formatUSD, getPriceCacheStats, getTokenPrice, getTokenPrices } from '@/lib/priceOracle';
 
 const eth = getToken('eth')!;
 const usdc = getToken('usdc')!;
@@ -50,4 +50,16 @@ it('does not refill a cleared cache from an outstanding request', async () => {
   await older;
   expect(getPriceCacheStats().entries).toBe(0);
   expect((await getTokenPrice(eth)).priceUSD).toBe(2600);
+});
+
+it.each([
+  [0, '$0.00'],
+  [0.000001, '<$0.01'],
+  [0.0099, '<$0.01'],
+  [0.01, '$0.01'],
+  [12.3456, '$12.35'],
+  [1250, '$1.25K'],
+  [2500000, '$2.50M'],
+] as const)('formats %s USD as %s', (value, expected) => {
+  expect(formatUSD(value)).toBe(expected);
 });
