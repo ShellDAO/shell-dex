@@ -23,11 +23,21 @@ export function useTransactionActivityFeed(
   return useMemo(() => {
     if (!owner) return [];
 
-    // Reverted swaps can still have quoted amounts in the cached activity.
-    return getRecentTransactionActivities(chainId, owner, activities).map((activity) =>
-      activity.kind === 'swap' && activity.status === 'failed'
+    return getRecentTransactionActivities(chainId, owner, activities).map((activity) => {
+      // Reverted swaps can still have quoted amounts in the cached activity.
+      const entry = activity.kind === 'swap' && activity.status === 'failed'
         ? { ...activity, tokenChanges: [] }
-        : activity
-    );
+        : activity;
+
+      const { receipt } = entry;
+      if (receipt && (
+        receipt.chainId !== entry.chainId ||
+        receipt.transactionHash.toLowerCase() !== entry.txHash.toLowerCase() ||
+        receipt.status !== entry.status
+      )) {
+        return { ...entry, receipt: undefined };
+      }
+      return entry;
+    });
   }, [activities, chainId, owner]);
 }
