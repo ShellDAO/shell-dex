@@ -130,6 +130,7 @@ export function useSwapState(): SwapStateType {
     setAvailableRoutes([]);
     setSelectedRouteId(null);
     setQuoteTimestamp(0);
+    setQuoteError(null);
   }, []);
 
   const handleSetInputToken = useCallback((token: Token) => {

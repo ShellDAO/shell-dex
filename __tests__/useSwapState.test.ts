@@ -69,3 +69,19 @@ it.each(['exactIn', 'exactOut'] as const)('keeps the %s amount when changing the
   await changed.refreshQuote();
   expect(renderSwap().quote?.tradeType).toBe(tradeType);
 });
+
+it.each(['amount', 'token'])('clears the previous precision error when the %s changes', async field => {
+  renderSwap().setInputToken(getToken('usdc')!);
+  renderSwap().setOutputToken(getToken('usdt')!);
+  renderSwap().setInputAmount('1.0000001');
+  await renderSwap().refreshQuote();
+  const failed = renderSwap();
+  expect(failed.quoteError).toBe('Maximum 6 decimal places allowed');
+
+  if (field === 'amount') failed.setInputAmount('');
+  else failed.setInputToken(getToken('dai')!);
+
+  const changed = renderSwap();
+  expect(changed.quoteError).toBeNull();
+  expect(changed.lastError).toBe(failed.quoteError);
+});
