@@ -101,3 +101,19 @@ describe('activity timestamps', () => {
     expect([trade.timestamp, bridge.timestamp]).toEqual([expected, expected]);
   });
 });
+
+it('keeps small liquidity changes visible without losing precision on large amounts', async () => {
+  const { buildLiquidityTransactionActivity } = await import('@/lib/activityHistory');
+  const { getToken } = await import('@/config/tokens');
+  const activity = buildLiquidityTransactionActivity({
+    id: 'lp', mode: 'remove', chainId: 42161, owner: '0xABC', txHash: '0x1', timestamp: 1,
+    poolId: 'eth-usdc', pairLabel: 'ETH/USDC', sharePercentDelta: 0.01, valueUsdDelta: 1234,
+    token0: getToken('eth')!, token0Amount: 0.000012,
+    token1: getToken('usdc')!, token1Amount: 1234.56789,
+  });
+
+  expect(activity.tokenChanges.map(change => change.amount)).toEqual([
+    (0.000012).toLocaleString(undefined, { maximumFractionDigits: 6 }),
+    (1234.5679).toLocaleString(undefined, { maximumFractionDigits: 4 }),
+  ]);
+});

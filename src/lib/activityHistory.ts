@@ -1,5 +1,6 @@
 import type { TransactionReceiptData } from '@/components/ReceiptModal';
 import { chainIds, type SupportedChainId } from '@/config/chains';
+import { formatTokenAmount } from '@/lib/formatTokenAmount';
 import type { LiquidityActivity } from '@/lib/liquidityRead';
 import type { Token } from '@/config/tokens';
 
@@ -127,13 +128,6 @@ function notifyTransactionActivityListeners() {
   transactionActivityListeners.forEach((listener) => listener());
 }
 
-function formatAmount(value: number): string {
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: value < 1 ? 2 : 0,
-    maximumFractionDigits: 4,
-  });
-}
-
 export function subscribeTransactionActivity(listener: () => void): () => void {
   hydrateActivityStore();
   transactionActivityListeners.add(listener);
@@ -201,12 +195,12 @@ export function buildLiquidityTransactionActivity(
     tokenChanges: [
       {
         symbol: activity.token0.symbol,
-        amount: formatAmount(activity.token0Amount),
+        amount: formatTokenAmount(activity.token0Amount, 4),
         direction: isAdd ? 'out' : 'in',
       },
       {
         symbol: activity.token1.symbol,
-        amount: formatAmount(activity.token1Amount),
+        amount: formatTokenAmount(activity.token1Amount, 4),
         direction: isAdd ? 'out' : 'in',
       },
     ],

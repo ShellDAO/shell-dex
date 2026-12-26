@@ -9,26 +9,12 @@ import {
   useTransactionActivityFeed,
 } from '@/hooks';
 import type { TransactionActivityRecord } from '@/lib/activityHistory';
+import { formatTokenAmount } from '@/lib/formatTokenAmount';
 import { formatUSD } from '@/lib/priceOracle';
 import { TokenIcon } from './TokenIcon';
 
 type ActivityFilter = 'all' | 'swap' | 'bridge' | 'liquidity';
 type ActivityRange = '24h' | '7d' | '30d' | 'all';
-
-function formatTokenAmount(value: number): string {
-  if (value > 0 && value < 0.0001) {
-    return value.toLocaleString(undefined, { maximumSignificantDigits: 4 });
-  }
-
-  if (value >= 1000) {
-    return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  }
-
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: value < 1 ? 2 : 0,
-    maximumFractionDigits: 4,
-  });
-}
 
 function formatTimestamp(timestamp: number): string {
   return new Date(timestamp).toLocaleString(undefined, {
