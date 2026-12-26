@@ -5,6 +5,7 @@ import { getToken } from '@/config/tokens';
 import { buildWalletAssetBalances, type WalletBalanceSource } from '@/lib/portfolio';
 
 const ethSource = vi.fn((): WalletBalanceSource => 'wallet-rpc');
+const isLoading = vi.fn(() => false);
 
 vi.mock('wagmi', () => ({
   useAccount: () => ({ address: '0xabc', isConnected: true }),
@@ -20,6 +21,7 @@ vi.mock('@/hooks', () => ({
     ], new Map([['eth', 3000], ['usdc', 1]]));
     const totalWalletValueUsd = walletAssets.reduce((sum, asset) => sum + asset.valueUsd, 0);
     return {
+      isLoading: isLoading(),
       data: {
         walletAssets, positions: [], totalWalletValueUsd, totalValueUsd: totalWalletValueUsd,
         totalLiquidityValueUsd: 0, totalFees24hUsd: 0,
@@ -48,4 +50,23 @@ it('flags simulated balances on the affected row and both totals only when used'
   }
   expect(mixed.match(/>simulated<\/span>/g)).toHaveLength(1);
   expect(live).not.toContain('simulated');
+});
+
+it('waits for the full snapshot before showing portfolio mix figures', () => {
+  const renderMix = () => renderToStaticMarkup(<PortfolioView />)
+    .split('>Portfolio mix</h3>')[1].split('>Snapshot status</h3>')[0];
+
+  // Wallet balances have arrived, but liquidity positions are still loading.
+  isLoading.mockReturnValueOnce(true);
+  const pending = renderMix();
+  expect(pending).toContain('Loading LP positions');
+  expect(pending).not.toContain('$');
+  expect(pending).not.toContain('% of total');
+  expect(pending).not.toContain('>2</p>');
+
+  const ready = renderMix();
+  expect(ready).toContain('$12.38');
+  expect(ready).toContain('$0.00');
+  expect(ready).toContain('100.0% of total');
+  expect(ready).toContain('>2</p>');
 });
