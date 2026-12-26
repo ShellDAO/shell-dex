@@ -47,6 +47,30 @@ describe('cached transaction activity', () => {
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 
+  it('keeps the first valid copy of a cached transaction within each chain, wallet and kind', async () => {
+    const latest = { ...swap, id: '0xabc-0xAb', txHash: '0xAb', timestamp: 2, receipt: undefined };
+    const older = { ...latest, id: '0xabc-0xaB', txHash: '0xaB', owner: '0xabc', timestamp: 1 };
+    const others = [
+      { ...latest, chainId: 424242 },
+      { ...latest, id: '0xdef-0xAb', owner: '0xDEF' },
+      { ...latest, id: '0xabc-0xAb-bridge', kind: 'bridge' },
+    ];
+    const { history, storage } = await loadHistory([
+      { ...latest, tokenChanges: null }, latest, ...others, older,
+    ]);
+
+    expect(history.getTransactionActivitySnapshot()).toEqual([latest, ...others]);
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('counts only distinct valid entries toward the 40-item history limit', async () => {
+    const rows = Array.from({ length: 41 }, (_, i) => ({
+      ...swap, id: String(i), txHash: '0x' + i.toString(16), receipt: undefined,
+    }));
+    const { history } = await loadHistory([null, rows[0], ...rows]);
+    expect(history.getTransactionActivitySnapshot()).toEqual(rows.slice(0, 40));
+  });
+
   it('replaces a mixed-case hash only for the same chain, wallet and activity kind', async () => {
     const cached = { ...swap, id: '0xabc-0xaB', txHash: '0xaB', receipt: undefined };
     const others = [
