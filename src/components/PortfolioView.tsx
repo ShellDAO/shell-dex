@@ -16,6 +16,10 @@ type ActivityFilter = 'all' | 'swap' | 'bridge' | 'liquidity';
 type ActivityRange = '24h' | '7d' | '30d' | 'all';
 
 function formatTokenAmount(value: number): string {
+  if (value > 0 && value < 0.0001) {
+    return value.toLocaleString(undefined, { maximumSignificantDigits: 4 });
+  }
+
   if (value >= 1000) {
     return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
   }
