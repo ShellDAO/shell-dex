@@ -47,6 +47,23 @@ describe('cached transaction activity', () => {
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 
+  it('replaces a mixed-case hash only for the same chain, wallet and activity kind', async () => {
+    const cached = { ...swap, id: '0xabc-0xaB', txHash: '0xaB', receipt: undefined };
+    const others = [
+      { ...cached, chainId: 424242 },
+      { ...cached, id: '0xdef-0xaB', owner: '0xDEF' },
+      { ...cached, id: '0xabc-0xaB-bridge', kind: 'bridge' },
+    ];
+    const { history, storage } = await loadHistory([cached, ...others]);
+    const updated = { ...cached, id: '0xabc-0xAb', owner: '0xabc', txHash: '0xAb', timestamp: 2 };
+    history.recordTransactionActivity(updated);
+
+    expect(history.getTransactionActivitySnapshot()).toEqual([updated, ...others]);
+    expect(storage.setItem).toHaveBeenCalledWith(
+      'shell-dex:transaction-activity:v1', JSON.stringify([updated, ...others])
+    );
+  });
+
   it('can record a new activity even when the first cache read includes a null row', async () => {
     const { history, storage } = await loadHistory([null, swap]);
     const next = { ...swap, id: 'next', txHash: '0x3', receipt: undefined };
