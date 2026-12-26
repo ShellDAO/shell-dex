@@ -343,9 +343,6 @@ async function buildReceiptData({
   // The receipt already establishes the swap outcome. Only the display time needs the block.
   const block = await publicClient.getBlock({ blockHash: receipt.blockHash }).catch(() => undefined);
   const chain = supportedChains[chainId];
-  const feeAmount = receipt.effectiveGasPrice
-    ? formatFeeAmount(receipt.gasUsed * receipt.effectiveGasPrice, chain.nativeCurrency.decimals)
-    : undefined;
 
   return {
     transactionHash: receipt.transactionHash,
@@ -363,9 +360,9 @@ async function buildReceiptData({
         tone: receipt.status === 'success' ? 'success' : 'danger',
       },
     ],
-    fee: feeAmount
+    fee: typeof receipt.effectiveGasPrice === 'bigint'
       ? {
-          amount: feeAmount,
+          amount: formatUnits(receipt.gasUsed * receipt.effectiveGasPrice, chain.nativeCurrency.decimals),
           currency: chain.nativeCurrency.symbol,
         }
       : undefined,
@@ -382,12 +379,6 @@ function toBaseUnits(amount: string, decimals: number, symbol: string): bigint {
   } catch {
     throw new Error(`Invalid ${symbol} amount.`);
   }
-}
-
-function formatFeeAmount(amount: bigint, decimals: number): string {
-  const formatted = formatUnits(amount, decimals);
-  const [whole, fraction = ''] = formatted.split('.');
-  return fraction ? `${whole}.${fraction.slice(0, 6)}`.replace(/\.$/, '') : whole;
 }
 
 class SwapExecutionError extends Error {

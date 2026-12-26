@@ -82,7 +82,7 @@ describe('swap preflight', () => {
   });
 });
 
-describe('swap receipt timestamps', () => {
+describe('swap receipts', () => {
   const receipt = {
     transactionHash: '0x01', blockHash: '0x02', blockNumber: 42n,
     status: 'success', gasUsed: 21000n, effectiveGasPrice: 1000000000n,
@@ -92,6 +92,20 @@ describe('swap receipt timestamps', () => {
     wallet.readContract.mockResolvedValue(1000000n);
     wallet.waitForTransactionReceipt.mockResolvedValue(receipt);
     wallet.getBlock.mockRejectedValue(new Error('Block unavailable'));
+  });
+
+  it.each([
+    { effectiveGasPrice: 1000000n, amount: '0.000000021' },
+    { effectiveGasPrice: 0n, amount: '0' },
+    { effectiveGasPrice: undefined, amount: undefined },
+  ])('reports the exact fee for gas price $effectiveGasPrice', async ({ effectiveGasPrice, amount }) => {
+    wallet.waitForTransactionReceipt.mockResolvedValue({ ...receipt, effectiveGasPrice });
+    const input = params(wallet.address as `0x${string}`);
+    await useSwapExecution().executeSwap(input);
+
+    expect(input.onSuccess).toHaveBeenCalledWith(expect.objectContaining({
+      fee: amount === undefined ? undefined : { amount, currency: 'ETH' },
+    }));
   });
 
   it('keeps a successful receipt when the timestamp lookup fails', async () => {
