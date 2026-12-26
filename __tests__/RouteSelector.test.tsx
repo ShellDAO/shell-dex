@@ -30,3 +30,23 @@ describe('route selection', () => {
     expect(pressedStates(null)).toEqual(['false', 'false']);
   });
 });
+
+describe('route output amounts', () => {
+  it.each([
+    ['0.000000000000000001', (1e-18).toLocaleString(undefined, { maximumFractionDigits: 18 })],
+    ['9007199254740993', 9007199254740993n.toLocaleString()],
+    ['1.23456789', (1.234568).toLocaleString(undefined, { maximumFractionDigits: 6 })],
+    ['0', (0).toLocaleString()],
+  ])('displays the quoted output %s', (expectedOutput, display) => {
+    const html = renderToStaticMarkup(
+      <RouteSelector
+        routes={[{ ...routes[0], expectedOutput }]}
+        selectedRouteId={routes[0].id}
+        outputSymbol="ETH"
+        onSelectRoute={() => {}}
+      />
+    );
+
+    expect(html).toContain(`>${display} ETH<`);
+  });
+});

@@ -76,7 +76,7 @@ export function RouteSelector({
 
                 <div className="flex items-center justify-between text-[11px] text-gray-600 sm:block sm:text-right">
                   <span className="text-gray-400 sm:hidden">Out</span>
-                  <span className="font-medium text-gray-900">
+                  <span className="font-medium text-gray-900 [overflow-wrap:anywhere]">
                     {formatAmount(route.expectedOutput)} {outputSymbol}
                   </span>
                 </div>
@@ -104,16 +104,18 @@ export function RouteSelector({
   );
 }
 
+const outputFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
+const smallOutputFormat = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 });
+
 function formatAmount(value: string): string {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) {
     return value;
   }
 
-  return parsed.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 6,
-  });
+  // Use the number only to choose precision. Formatting the original decimal preserves large amounts.
+  const formatter = parsed !== 0 && Math.abs(parsed) < 1e-6 ? smallOutputFormat : outputFormat;
+  return formatter.format(value as Intl.StringNumericLiteral);
 }
 
 function formatInteger(value: string): string {
