@@ -1,10 +1,12 @@
 'use client';
 
 import type { SwapRoute } from '@/lib/multiHopRouter';
+import type { SwapQuote } from '@/lib/swapRouter';
 
 interface RouteSelectorProps {
   routes: SwapRoute[];
   selectedRouteId: string | null;
+  tradeType?: SwapQuote['tradeType'];
   outputSymbol?: string;
   disabled?: boolean;
   onSelectRoute: (routeId: string) => void;
@@ -13,6 +15,7 @@ interface RouteSelectorProps {
 export function RouteSelector({
   routes,
   selectedRouteId,
+  tradeType = 'exactIn',
   outputSymbol,
   disabled = false,
   onSelectRoute,
@@ -20,6 +23,9 @@ export function RouteSelector({
   if (routes.length === 0) {
     return null;
   }
+
+  const showInput = tradeType === 'exactOut';
+  const amountLabel = showInput ? 'In' : 'Out';
 
   return (
     <div className="rounded-2xl border border-gray-200 bg-gray-50 p-3">
@@ -30,7 +36,7 @@ export function RouteSelector({
 
       <div className="mb-1 hidden grid-cols-[minmax(0,2.4fr)_0.9fr_0.8fr_0.75fr_0.75fr] items-center gap-3 px-3 py-1 text-[11px] font-medium uppercase tracking-wide text-gray-500 sm:grid">
         <span>Route</span>
-        <span className="text-right">Out</span>
+        <span className="text-right">{amountLabel}</span>
         <span className="text-right">Gas</span>
         <span className="text-right">Impact</span>
         <span className="text-right">Fee</span>
@@ -39,6 +45,9 @@ export function RouteSelector({
       <div className="space-y-1">
         {routes.map(route => {
           const isSelected = route.id === selectedRouteId;
+          const amount = showInput
+            ? inputFormat.format(route.inputAmount as Intl.StringNumericLiteral)
+            : formatAmount(route.expectedOutput);
           return (
             <button
               key={route.id}
@@ -75,9 +84,9 @@ export function RouteSelector({
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-gray-600 sm:block sm:text-right">
-                  <span className="text-gray-400 sm:hidden">Out</span>
+                  <span className="text-gray-400 sm:hidden">{amountLabel}</span>
                   <span className="font-medium text-gray-900 [overflow-wrap:anywhere]">
-                    {formatAmount(route.expectedOutput)} {outputSymbol}
+                    {amount} {showInput ? route.inputToken.symbol : outputSymbol}
                   </span>
                 </div>
 
@@ -104,6 +113,8 @@ export function RouteSelector({
   );
 }
 
+// Preserve differences in required inputs down to the smallest supported token unit.
+const inputFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 18 });
 const outputFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
 const smallOutputFormat = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 });
 
