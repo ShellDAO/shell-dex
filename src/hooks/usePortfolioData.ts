@@ -44,10 +44,8 @@ export function usePortfolioSnapshot(
 ) {
   const publicClient = usePublicClient({ chainId });
   const tokens = useMemo(() => getTokensForChain(chainId), [chainId]);
-  const { data: positions = [], isLoading: positionsLoading } = useUserLiquidityPositions(
-    chainId,
-    owner
-  );
+  const positionsQuery = useUserLiquidityPositions(chainId, owner);
+  const { data: positions = [] } = positionsQuery;
 
   const pricesQuery = useQuery({
     queryKey: ['portfolio', 'prices', chainId],
@@ -136,7 +134,8 @@ export function usePortfolioSnapshot(
 
   return {
     data: snapshot,
-    isLoading: balancesQuery.isLoading || pricesQuery.isLoading || positionsLoading,
+    isLoading: balancesQuery.isLoading || pricesQuery.isLoading || positionsQuery.isLoading,
+    positionsUnavailable: positionsQuery.isLoadingError,
     isRefetching: balancesQuery.isFetching || pricesQuery.isFetching,
     error: balancesQuery.error ?? pricesQuery.error ?? null,
   };
