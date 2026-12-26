@@ -178,6 +178,8 @@ export function useSwapState(): SwapStateType {
     const { selectRouteQuote } = await import('@/lib/swapRouter');
     if (requestId !== quoteRequestId.current) return;
     const nextQuote = selectRouteQuote(quote, routeId);
+    setInputAmount(nextQuote.inputAmount);
+    setOutputAmount(nextQuote.outputAmount);
     setQuoteData(nextQuote);
     setAvailableRoutes(nextQuote.routes ?? []);
     setSelectedRouteId(nextQuote.selectedRouteId ?? null);
