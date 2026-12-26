@@ -43,6 +43,7 @@ export function RouteSelector({
             <button
               key={route.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelectRoute(route.id)}
               disabled={disabled}
               className={`w-full rounded-xl border px-3 py-2 text-left transition ${
