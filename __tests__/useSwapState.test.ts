@@ -131,10 +131,10 @@ it.each(['amount', 'token'])('clears the previous precision error when the %s ch
   expect(changed.lastError).toBe(failed.quoteError);
 });
 
-async function getFixtureQuote() {
+async function getFixtureQuote(tradeType: 'exactIn' | 'exactOut' = 'exactIn') {
   vi.useFakeTimers();
   configureRouter({ routerApiUrl: '', useFixtures: true });
-  const pending = getQuote(getToken('usdc')!, getToken('usdt')!, '10', 42161);
+  const pending = getQuote(getToken('usdc')!, getToken('usdt')!, '10', 42161, { tradeType });
   await vi.runAllTimersAsync();
   return pending;
 }
@@ -237,6 +237,36 @@ it.each(['success', 'failure'])('keeps the newer quote after a late refresh %s f
   expect(result.quoteError).toBeNull();
   expect(result.lastError).toBeNull();
   expect(result.isLoadingQuote).toBe(false);
+});
+
+it.each(['exactIn', 'exactOut'] as const)('discards a failed %s refresh but keeps the entered amount for retry', async tradeType => {
+  const quote = await getFixtureQuote(tradeType);
+  const amount = tradeType === 'exactIn' ? quote.inputAmount : quote.outputAmount;
+  renderSwap().setInputToken(getToken('usdc')!);
+  renderSwap().setOutputToken(getToken('usdt')!);
+  renderSwap().setQuote(quote);
+  const router = await import('@/lib/swapRouter');
+  const request = vi.spyOn(router, 'getQuote')
+    .mockRejectedValueOnce(new Error('Failed to fetch'))
+    .mockResolvedValueOnce(quote);
+
+  await renderSwap().refreshQuote();
+  const failed = renderSwap();
+  expect(failed.quoteError).toContain('Network connection failed');
+  expect(failed.isLoadingQuote).toBe(false);
+  expect(failed.quote).toBeNull();
+  expect(failed.selectedRoute).toBeNull();
+  expect(failed.availableRoutes).toEqual([]);
+  expect(failed.quoteExpiresAt).toBe(0);
+  expect([failed.inputAmount, failed.outputAmount]).toEqual(
+    tradeType === 'exactIn' ? [amount, ''] : ['', amount]
+  );
+
+  await failed.refreshQuote();
+  expect(request.mock.calls[1][2]).toBe(amount);
+  expect(request.mock.calls[1][4]?.tradeType).toBe(tradeType);
+  expect(renderSwap().quote).toBe(quote);
+  expect(renderSwap().quoteError).toBeNull();
 });
 
 it('does not renew an expired quote when selecting a different route', async () => {

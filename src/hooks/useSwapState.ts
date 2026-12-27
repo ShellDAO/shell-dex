@@ -229,6 +229,8 @@ export function useSwapState(): SwapStateType {
     } catch (error) {
       const { handleRoutingError } = await import('@/lib/swapErrors');
       if (requestId !== quoteRequestId.current) return;
+      // Keep the entered amount for retry, but don't offer the previous route after a failed refresh.
+      clearQuoteState(tradeType);
       const swapError = handleRoutingError(error);
       const message = swapError.message;
       setQuoteError(message);
@@ -236,7 +238,7 @@ export function useSwapState(): SwapStateType {
     } finally {
       if (requestId === quoteRequestId.current) setIsLoadingQuote(false);
     }
-  }, [chainId, handleSetQuote, inputAmount, inputToken, outputAmount, outputToken, selectedRouteId, tradeType]);
+  }, [chainId, clearQuoteState, handleSetQuote, inputAmount, inputToken, outputAmount, outputToken, selectedRouteId, tradeType]);
 
   const handleClearError = useCallback(() => {
     setQuoteError(null);
