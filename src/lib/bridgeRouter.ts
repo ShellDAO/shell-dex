@@ -208,6 +208,12 @@ function normalizeAmount(amount: string, decimals: number, symbol: string): stri
     throw new Error(`Enter a valid ${symbol} amount.`);
   }
 
+  // parseUnits rounds excess precision. Only discard trailing zeros.
+  const [, fraction = ''] = amount.split('.');
+  if (/[1-9]/.test(fraction.slice(decimals))) {
+    throw new Error(`${symbol} supports up to ${decimals} decimal places.`);
+  }
+
   try {
     return formatUnits(parseUnits(amount, decimals), decimals);
   } catch {
