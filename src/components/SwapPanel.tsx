@@ -46,8 +46,7 @@ export function SwapPanel() {
   // Changing chains resets the amounts, so discard any refresh scheduled for the old chain.
   useEffect(() => () => clearTimeout(quoteTimer.current), [chainId]);
 
-  const [showInputTokens, setShowInputTokens] = useState(false);
-  const [showOutputTokens, setShowOutputTokens] = useState(false);
+  const [openPicker, setOpenPicker] = useState<'input' | 'output' | null>(null);
   const [slippageTolerance, setSlippageTolerance] = useState(DEFAULT_SLIPPAGE);
   /** Infinite-approval opt-in. Defaults OFF (exact-amount approval). */
   const [infiniteApproval, setInfiniteApproval] = useState(false);
@@ -233,7 +232,9 @@ export function SwapPanel() {
           </div>
           <div className="flex gap-2">
             <button
-              onClick={() => setShowInputTokens(!showInputTokens)}
+              aria-label={swap.inputToken ? `Select input token, ${swap.inputToken.symbol}` : 'Select input token'}
+              aria-expanded={openPicker === 'input'}
+              onClick={() => setOpenPicker(openPicker === 'input' ? null : 'input')}
               className="min-w-[44%] flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-left text-sm font-medium hover:bg-gray-50"
               disabled={execution.state.isLoading}
             >
@@ -258,14 +259,14 @@ export function SwapPanel() {
             />
           </div>
 
-          {showInputTokens && (
+          {openPicker === 'input' && (
             <div className="absolute inset-x-3 top-full z-20 mt-2 rounded-xl border border-gray-200 bg-white shadow-lg">
               {availableTokens.map(token => (
                 <button
                   key={token.id}
                   onClick={() => {
                     swap.setInputToken(token);
-                    setShowInputTokens(false);
+                    setOpenPicker(null);
                   }}
                   className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-gray-100"
                 >
@@ -299,7 +300,9 @@ export function SwapPanel() {
           </div>
           <div className="flex gap-2">
             <button
-              onClick={() => setShowOutputTokens(!showOutputTokens)}
+              aria-label={swap.outputToken ? `Select output token, ${swap.outputToken.symbol}` : 'Select output token'}
+              aria-expanded={openPicker === 'output'}
+              onClick={() => setOpenPicker(openPicker === 'output' ? null : 'output')}
               className="min-w-[44%] flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-left text-sm font-medium hover:bg-gray-50"
               disabled={execution.state.isLoading}
             >
@@ -324,14 +327,14 @@ export function SwapPanel() {
             />
           </div>
 
-          {showOutputTokens && (
+          {openPicker === 'output' && (
             <div className="absolute inset-x-3 top-full z-20 mt-2 rounded-xl border border-gray-200 bg-white shadow-lg">
               {availableTokens.map(token => (
                 <button
                   key={token.id}
                   onClick={() => {
                     swap.setOutputToken(token);
-                    setShowOutputTokens(false);
+                    setOpenPicker(null);
                   }}
                   className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-gray-100"
                 >
