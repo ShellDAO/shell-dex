@@ -32,6 +32,13 @@ it('links the direction and token to the correct amount field in each panel', ()
   expect(inputs.map(tag => tag.match(/ id="([^"]+)"/)?.[1])).toEqual(targets);
 });
 
+it('allows fractional token amounts in both swap directions', () => {
+  const html = renderToStaticMarkup(<SwapPanel />);
+  const amounts = html.match(/<input[^>]*type="number"[^>]*>/g) ?? [];
+  expect(amounts).toHaveLength(2);
+  for (const amount of amounts) expect(amount).toContain('step="any"');
+});
+
 it('names both slippage controls and exposes the selected preset', async ({ onTestFinished }) => {
   vi.useFakeTimers();
   onTestFinished(() => {
