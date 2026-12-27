@@ -515,7 +515,10 @@ export function SwapPanel() {
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
-            onClick={swap.refreshQuote}
+            onClick={() => {
+              clearTimeout(quoteTimer.current);
+              void swap.refreshQuote();
+            }}
             disabled={
               !swap.inputToken ||
               !swap.outputToken ||
