@@ -255,7 +255,7 @@ export function SwapPanel() {
               value={swap.inputAmount}
               onChange={handleAmountChange}
               disabled={execution.state.isLoading}
-              className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2.5 font-mono text-right text-sm disabled:bg-gray-100"
+              className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2.5 font-mono text-right text-sm disabled:bg-gray-100"
             />
           </div>
 
@@ -323,7 +323,7 @@ export function SwapPanel() {
               value={swap.outputAmount}
               onChange={handleOutputAmountChange}
               disabled={execution.state.isLoading}
-              className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2.5 font-mono text-right text-sm text-gray-900 disabled:bg-gray-100"
+              className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2.5 font-mono text-right text-sm text-gray-900 disabled:bg-gray-100"
             />
           </div>
 
