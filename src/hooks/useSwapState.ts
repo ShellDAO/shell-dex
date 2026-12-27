@@ -212,6 +212,7 @@ export function useSwapState(): SwapStateType {
     try {
       const { getQuote } = await import('@/lib/swapRouter');
       const { validateTokenPair, validateInputAmount } = await import('@/lib/swapErrors');
+      if (requestId !== quoteRequestId.current) return;
 
       validateTokenPair(inputToken, outputToken);
       validateInputAmount(

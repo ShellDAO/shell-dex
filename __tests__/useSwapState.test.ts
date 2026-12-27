@@ -137,6 +137,26 @@ async function getFixtureQuote() {
   return pending;
 }
 
+it('skips a quote request if the input changes while the router loads', async () => {
+  const quote = await getFixtureQuote();
+  const router = await import('@/lib/swapRouter');
+  const request = vi.spyOn(router, 'getQuote').mockResolvedValue(quote);
+  renderSwap().setInputToken(getToken('usdc')!);
+  renderSwap().setOutputToken(getToken('usdt')!);
+  renderSwap().setInputAmount('5');
+
+  const pending = renderSwap().refreshQuote();
+  renderSwap().setInputAmount('10');
+  await pending;
+  expect(request).not.toHaveBeenCalled();
+  expect(renderSwap().isLoadingQuote).toBe(false);
+
+  await renderSwap().refreshQuote();
+  expect(request).toHaveBeenCalledOnce();
+  expect(request.mock.calls[0][2]).toBe('10');
+  expect(renderSwap().quote).toBe(quote);
+});
+
 it.each(['success', 'failure'])('ignores a late quote %s after editing the input', async outcome => {
   const quote = await getFixtureQuote();
   renderSwap().setInputToken(getToken('usdc')!);
