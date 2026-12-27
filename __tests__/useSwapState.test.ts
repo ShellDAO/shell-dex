@@ -182,6 +182,34 @@ it.each(['success', 'failure'])('ignores a late quote %s after editing the input
   expect(updated.isLoadingQuote).toBe(false);
 });
 
+it.each(['success', 'failure'])('keeps the newer quote after a late refresh %s for the same amount', async outcome => {
+  const older = await getFixtureQuote();
+  const router = await import('@/lib/swapRouter');
+  const newer = router.selectRouteQuote(older, older.routes[1].id);
+  renderSwap().setInputToken(getToken('usdc')!);
+  renderSwap().setOutputToken(getToken('usdt')!);
+  renderSwap().setInputAmount('10');
+
+  const request = vi.spyOn(router, 'getQuote')
+    .mockImplementationOnce(async () => {
+      // A scheduled refresh can finish while the manual refresh is still in flight.
+      await renderSwap().refreshQuote();
+      if (outcome === 'failure') throw new Error('Failed to fetch');
+      return older;
+    })
+    .mockResolvedValueOnce(newer);
+  await renderSwap().refreshQuote();
+
+  expect(request.mock.calls.map(call => call[2])).toEqual(['10', '10']);
+  const result = renderSwap();
+  expect(result.quote).toBe(newer);
+  expect(result.selectedRouteId).toBe(newer.selectedRouteId);
+  expect(result.outputAmount).toBe(newer.outputAmount);
+  expect(result.quoteError).toBeNull();
+  expect(result.lastError).toBeNull();
+  expect(result.isLoadingQuote).toBe(false);
+});
+
 it('does not renew an expired quote when selecting a different route', async () => {
   const quote = await getFixtureQuote();
   const expireTime = Date.now() + 1000;
