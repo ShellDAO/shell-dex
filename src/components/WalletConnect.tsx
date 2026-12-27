@@ -53,7 +53,7 @@ export function WalletConnect() {
   if (isConnected && address) {
     return (
       <div className="flex items-center gap-2">
-        <div className="rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-700">
+        <div className="min-w-0 break-all rounded-xl border border-green-200 bg-green-50 px-2 py-2 text-xs font-medium text-green-700 sm:px-3 sm:text-sm">
           {formatAddress(address)}
         </div>
         <button
