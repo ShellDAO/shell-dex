@@ -32,6 +32,14 @@ it('links the direction and token to the correct amount field in each panel', ()
   expect(inputs.map(tag => tag.match(/ id="([^"]+)"/)?.[1])).toEqual(targets);
 });
 
+it('identifies both token pickers and starts with both collapsed', () => {
+  const html = renderToStaticMarkup(<SwapPanel />);
+  const pickers = html.match(/<button[^>]*aria-expanded="false"[^>]*>/g) ?? [];
+  expect(pickers).toHaveLength(2);
+  expect(pickers[0]).toContain('aria-label="Select input token, USDC"');
+  expect(pickers[1]).toContain('aria-label="Select output token, SHELL"');
+});
+
 it('allows fractional token amounts in both swap directions', () => {
   const html = renderToStaticMarkup(<SwapPanel />);
   const amounts = html.match(/<input[^>]*type="number"[^>]*>/g) ?? [];
