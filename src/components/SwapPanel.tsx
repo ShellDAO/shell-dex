@@ -28,6 +28,8 @@ const SHELL_DEX_ROUTER_ADDRESS =
 export function SwapPanel() {
   const fromAmountId = React.useId();
   const toAmountId = React.useId();
+  const slippageLabelId = React.useId();
+  const slippageInputId = React.useId();
   const mounted = useMounted();
   const { isConnected } = useAccount();
   const chainId = useChainId();
@@ -395,7 +397,9 @@ export function SwapPanel() {
           <div className="rounded-2xl border border-gray-200 bg-gray-50 p-3">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
-                <label className="text-sm font-medium text-gray-700">Slippage tolerance</label>
+                <label id={slippageLabelId} htmlFor={slippageInputId} className="text-sm font-medium text-gray-700">
+                  Slippage tolerance<span className="sr-only"> (percent)</span>
+                </label>
                 <p className="mt-0.5 text-xs text-gray-500">Control price movement tolerance before execution.</p>
               </div>
               <div className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${slippageTone}`}>
@@ -403,7 +407,7 @@ export function SwapPanel() {
               </div>
             </div>
 
-            <div className="mb-3 flex flex-wrap gap-2">
+            <div role="group" aria-labelledby={slippageLabelId} className="mb-3 flex flex-wrap gap-2">
               {SLIPPAGE_PRESETS.map((preset) => {
                 const selected = Math.abs(slippagePercent - preset) < 0.001;
 
@@ -411,6 +415,7 @@ export function SwapPanel() {
                   <button
                     key={preset}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => setSlippageTolerance(preset / 100)}
                     className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
                       selected
@@ -428,6 +433,7 @@ export function SwapPanel() {
               <span className="text-[11px] font-medium text-gray-400">{SLIDER_MIN_PERCENT}%</span>
               <input
                 type="range"
+                aria-labelledby={slippageLabelId}
                 min={SLIDER_MIN_PERCENT}
                 max={SLIDER_MAX_PERCENT}
                 step="0.1"
@@ -438,6 +444,7 @@ export function SwapPanel() {
               <span className="text-[11px] font-medium text-gray-400">{SLIDER_MAX_PERCENT}%</span>
               <div className="relative w-20 shrink-0">
                 <input
+                  id={slippageInputId}
                   type="number"
                   min={MIN_SLIPPAGE_PERCENT}
                   max={MAX_SLIPPAGE_PERCENT}

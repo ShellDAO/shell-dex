@@ -1,6 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { SwapPanel } from '@/components/SwapPanel';
+import { getToken } from '@/config/tokens';
+import * as hooks from '@/hooks';
+import { configureRouter, getQuote } from '@/lib/swapRouter';
 
 vi.mock('@/hooks/useMounted', () => ({ useMounted: () => true }));
 vi.mock('wagmi', () => ({
@@ -27,4 +30,33 @@ it('links the direction and token to the correct amount field in each panel', ()
   expect(new Set(targets).size).toBe(4);
   const inputs = html.match(/<input[^>]*type="number"[^>]*>/g) ?? [];
   expect(inputs.map(tag => tag.match(/ id="([^"]+)"/)?.[1])).toEqual(targets);
+});
+
+it('names both slippage controls and exposes the selected preset', async ({ onTestFinished }) => {
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+  configureRouter({ routerApiUrl: '', useFixtures: true });
+  const pending = getQuote(getToken('usdc')!, getToken('shell')!, '10', 42161);
+  await vi.runAllTimersAsync();
+  const quote = await pending;
+  const useSwapState = hooks.useSwapState;
+  vi.spyOn(hooks, 'useSwapState').mockImplementationOnce(() => ({ ...useSwapState(), quote }));
+
+  const html = renderToStaticMarkup(<SwapPanel />);
+  const label = html.match(/<label[^>]*>Slippage tolerance<span[^>]*> \(percent\)<\/span><\/label>/)?.[0];
+  expect(label).toBeDefined();
+  const labelId = label?.match(/ id="([^"]+)"/)?.[1];
+  const inputId = label?.match(/ for="([^"]+)"/)?.[1];
+  expect(html.match(/<input[^>]*type="range"[^>]*>/)?.[0]).toContain(`aria-labelledby="${labelId}"`);
+  expect(html.match(/<div[^>]*role="group"[^>]*>/)?.[0]).toContain(`aria-labelledby="${labelId}"`);
+  const numbers = html.match(/<input[^>]*type="number"[^>]*>/g) ?? [];
+  expect(numbers.some(tag => tag.includes(`id="${inputId}"`))).toBe(true);
+
+  const presets = [...html.matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([\d.]+%)<\/button>/g)];
+  expect(presets.map(([, pressed, value]) => [value, pressed])).toEqual([
+    ['0.1%', 'false'], ['0.5%', 'true'], ['1%', 'false'],
+  ]);
 });
