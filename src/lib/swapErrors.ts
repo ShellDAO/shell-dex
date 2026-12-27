@@ -55,8 +55,8 @@ export function validateInputAmount(amount: string, decimals: number): void {
     throw new SwapError('Enter an amount to swap', 'ZERO_AMOUNT', true);
   }
 
-  const num = parseFloat(amount);
-  if (isNaN(num) || num <= 0) {
+  const num = Number(amount);
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(amount) || !Number.isFinite(num) || num <= 0) {
     throw new SwapError('Invalid amount entered', 'INVALID_AMOUNT', true);
   }
 

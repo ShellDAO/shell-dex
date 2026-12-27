@@ -79,6 +79,35 @@ it.each(['exactIn', 'exactOut'] as const)('keeps the %s amount when changing the
   expect(renderSwap().quote?.tradeType).toBe(tradeType);
 });
 
+it.each([
+  ['exactIn', '1e-7'],
+  ['exactOut', '1E2'],
+  ['exactIn', '1.2.3'],
+  ['exactOut', '10USDT'],
+  ['exactIn', 'Infinity'],
+] as const)('rejects invalid %s amount %s before quoting', async (tradeType, amount) => {
+  configureRouter({ routerApiUrl: '', useFixtures: true });
+  renderSwap().setInputToken(getToken('usdc')!);
+  renderSwap().setOutputToken(getToken('usdt')!);
+  if (tradeType === 'exactIn') renderSwap().setInputAmount(amount);
+  else renderSwap().setOutputAmount(amount);
+
+  await renderSwap().refreshQuote();
+  const result = renderSwap();
+  expect(result.quoteError).toBe('Invalid amount entered');
+  expect(result.quote).toBeNull();
+});
+
+it.each(['0.000001', '.5', '1.'])('accepts decimal input %s', async amount => {
+  configureRouter({ routerApiUrl: '', useFixtures: true });
+  renderSwap().setInputToken(getToken('usdc')!);
+  renderSwap().setOutputToken(getToken('usdt')!);
+  renderSwap().setInputAmount(amount);
+
+  await renderSwap().refreshQuote();
+  expect(renderSwap().quote?.inputAmount).toBe(amount);
+});
+
 it.each(['amount', 'token'])('clears the previous precision error when the %s changes', async field => {
   renderSwap().setInputToken(getToken('usdc')!);
   renderSwap().setOutputToken(getToken('usdt')!);
