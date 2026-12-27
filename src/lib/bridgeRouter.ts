@@ -223,7 +223,8 @@ function normalizeAmount(amount: string, decimals: number, symbol: string): stri
 
 function formatDisplayAmount(value: number, decimals: number): string {
   const maxDigits = Math.min(Math.max(decimals, 2), 6);
-  return value.toLocaleString(undefined, {
+  // Quote amounts are parsed by Number() when calculating bridge costs.
+  return value.toLocaleString('en-US', {
     minimumFractionDigits: value > 0 && value < 1 ? 2 : 0,
     maximumFractionDigits: maxDigits,
     useGrouping: false,
