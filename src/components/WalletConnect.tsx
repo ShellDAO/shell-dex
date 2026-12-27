@@ -13,10 +13,21 @@ import React from 'react';
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
 import { useMounted } from '@/hooks/useMounted';
 
+function connectionErrorMessage(error: Error) {
+  switch (error.name) {
+    case 'ProviderNotFoundError':
+      return 'No browser wallet detected. Enable your wallet extension and try again.';
+    case 'UserRejectedRequestError':
+      return 'Wallet connection declined.';
+    default:
+      return 'Could not connect to the wallet. Check your wallet and try again.';
+  }
+}
+
 export function WalletConnect() {
   const mounted = useMounted();
   const { address, isConnected, isConnecting } = useAccount();
-  const { connectors, connect } = useConnect();
+  const { connectors, connect, error, reset } = useConnect();
   const { disconnect } = useDisconnect();
   const [showConnectors, setShowConnectors] = React.useState(false);
 
@@ -64,6 +75,15 @@ export function WalletConnect() {
       >
         {isConnecting ? 'Connecting...' : 'Connect Wallet'}
       </button>
+
+      {error && !isConnecting && !showConnectors && (
+        <div className="absolute right-0 top-full z-10 mt-2 flex w-64 items-start gap-2 rounded-xl border border-red-200 bg-white p-3 text-sm text-red-800 shadow-xl">
+          <p role="alert">{connectionErrorMessage(error)}</p>
+          <button type="button" aria-label="Dismiss connection error" onClick={reset} className="ml-auto px-1">
+            ×
+          </button>
+        </div>
+      )}
 
       {showConnectors && (
         <div className="absolute top-full right-0 z-10 mt-2 w-48 rounded-2xl border border-gray-200 bg-white p-1 shadow-xl">
