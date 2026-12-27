@@ -249,6 +249,7 @@ export function SwapPanel() {
             <input
               id={fromAmountId}
               type="number"
+              step="any"
               placeholder="0"
               value={swap.inputAmount}
               onChange={handleAmountChange}
@@ -314,6 +315,7 @@ export function SwapPanel() {
             <input
               id={toAmountId}
               type="number"
+              step="any"
               placeholder="0"
               value={swap.outputAmount}
               onChange={handleOutputAmountChange}
