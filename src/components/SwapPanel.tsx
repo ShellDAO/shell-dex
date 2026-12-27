@@ -528,7 +528,7 @@ export function SwapPanel() {
           </div>
         )}
 
-        {swap.quoteError && execution.state.stage === SwapStage.IDLE && (
+        {swap.quoteError && !execution.state.isLoading && (
           <div className="rounded-2xl border border-orange-200 bg-orange-50 p-3">
             <p className="text-sm text-orange-800">{swap.quoteError}</p>
           </div>
