@@ -359,7 +359,7 @@ export function PortfolioView() {
               <div key={activity.id} className="rounded-xl border border-gray-200 bg-gray-50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-gray-900">{activity.title}</p>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -370,6 +370,11 @@ export function PortfolioView() {
                       >
                         {activity.kind}
                       </span>
+                      {activity.receipt?.isSimulated ? (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                          simulated
+                        </span>
+                      ) : null}
                     </div>
                     <p className="mt-1 text-sm text-gray-600">{activity.summary}</p>
                     <div className="mt-2 flex flex-wrap gap-2 text-xs">

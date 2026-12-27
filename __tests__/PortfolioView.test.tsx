@@ -2,10 +2,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { PortfolioView } from '@/components/PortfolioView';
 import { getToken } from '@/config/tokens';
+import type { TransactionActivityRecord } from '@/lib/activityHistory';
 import { buildWalletAssetBalances, type WalletBalanceSource } from '@/lib/portfolio';
 
 const ethSource = vi.fn((): WalletBalanceSource => 'wallet-rpc');
 const isLoading = vi.fn(() => false);
+const activityFeed = vi.fn((): TransactionActivityRecord[] => []);
 
 vi.mock('wagmi', () => ({
   useAccount: () => ({ address: '0xabc', isConnected: true }),
@@ -13,7 +15,7 @@ vi.mock('wagmi', () => ({
 }));
 
 vi.mock('@/hooks', () => ({
-  useTransactionActivityFeed: () => [],
+  useTransactionActivityFeed: () => activityFeed(),
   usePortfolioSnapshot: () => {
     const walletAssets = buildWalletAssetBalances([
       { token: getToken('eth')!, balance: 0.00001234, source: ethSource() },
@@ -50,6 +52,32 @@ it('flags simulated balances on the affected row and both totals only when used'
   }
   expect(mixed.match(/>simulated<\/span>/g)).toHaveLength(1);
   expect(live).not.toContain('simulated');
+});
+
+it('labels only activities with an explicitly simulated receipt', () => {
+  const bridge: TransactionActivityRecord = {
+    id: 'bridge', kind: 'bridge', title: 'Bridge delivered', summary: 'Arbitrum → Shell',
+    chainId: 42161, owner: '0xabc', txHash: '0x1', status: 'success',
+    timestamp: Date.now(), tokenChanges: [],
+  };
+  const receipt = {
+    chainId: bridge.chainId, transactionHash: bridge.txHash, status: bridge.status,
+    title: bridge.title, items: [],
+  };
+
+  const cases: [TransactionActivityRecord['receipt'], boolean][] = [
+    [undefined, false],
+    [receipt, false],
+    [{ ...receipt, isSimulated: false }, false],
+    [{ ...receipt, isSimulated: true }, true],
+  ];
+  for (const [value, showLabel] of cases) {
+    activityFeed.mockReturnValueOnce([{ ...bridge, receipt: value }]);
+    const html = renderToStaticMarkup(<PortfolioView />);
+    expect(html).toContain(bridge.title);
+    expect(html.includes('>simulated</span>')).toBe(showLabel);
+    expect(html.includes('View receipt')).toBe(!!value);
+  }
 });
 
 it('waits for the full snapshot before showing portfolio mix figures', () => {
