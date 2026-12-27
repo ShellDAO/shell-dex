@@ -39,7 +39,8 @@ export function SwapPanel() {
     quoteRefresh.current = swap.refreshQuote;
   }, [swap.refreshQuote]);
 
-  useEffect(() => () => clearTimeout(quoteTimer.current), []);
+  // Changing chains resets the amounts, so discard any refresh scheduled for the old chain.
+  useEffect(() => () => clearTimeout(quoteTimer.current), [chainId]);
 
   const [showInputTokens, setShowInputTokens] = useState(false);
   const [showOutputTokens, setShowOutputTokens] = useState(false);
