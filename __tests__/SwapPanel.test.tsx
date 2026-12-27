@@ -17,9 +17,11 @@ it('links the direction and token to the correct amount field in each panel', ()
       <SwapPanel />
     </>
   );
-  const labels = [...html.matchAll(/<label[^>]* for="([^"]+)"[^>]*>(.*?)<\/label>/g)];
-  const names = labels.map(match => match[2].replace(/<[^>]+>/g, ''));
-  expect(names).toEqual(['From amount USDC', 'To amount SHELL', 'From amount USDC', 'To amount SHELL']);
+  const labels = [...html.matchAll(/<label[^>]* for="([^"]+)"[^>]*>(From|To)<span class="sr-only"> amount ([^<]+)<\/span>/g)];
+  expect(labels.map(([, , direction, symbol]) => [direction, symbol])).toEqual([
+    ['From', 'USDC'], ['To', 'SHELL'],
+    ['From', 'USDC'], ['To', 'SHELL'],
+  ]);
 
   const targets = labels.map(match => match[1]);
   expect(new Set(targets).size).toBe(4);
