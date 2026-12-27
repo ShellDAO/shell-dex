@@ -36,6 +36,7 @@ function StatusPill({ tone, label }: { tone: 'blue' | 'green' | 'red' | 'gray'; 
 }
 
 export function BridgePanel() {
+  const simulationNoticeId = React.useId();
   const { address, isConnected } = useAccount();
   const activeChainId = useChainId() as SupportedChainId;
   const { switchChain, isPending: isSwitchingChain } = useSwitchChain();
@@ -131,17 +132,16 @@ export function BridgePanel() {
     : !walletOnSourceChain
       ? `Switch to ${sourceChainName}`
       : execution.state.isLoading
-        ? 'Bridging...'
-        : 'Bridge now';
+        ? 'Simulating…'
+        : 'Simulate bridge';
 
   return (
     <section className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
       <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="space-y-2">
-          <h2 className="text-xl font-semibold text-gray-900">Bridge</h2>
+          <h2 className="text-xl font-semibold text-gray-900">Bridge simulation</h2>
           <p className="text-sm text-gray-600">
-            Move assets between Arbitrum One and Shell Testnet with route-aware quotes,
-            readiness checks, and tracked delivery states.
+            Preview a transfer between Arbitrum One and Shell Testnet.
           </p>
         </div>
 
@@ -256,6 +256,9 @@ export function BridgePanel() {
             </div>
           </div>
 
+          <p id={simulationNoticeId} className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+            This simulation asks your wallet to sign messages. No transactions are sent and no funds move.
+          </p>
           <div className="flex gap-2">
             <button
               type="button"
@@ -268,6 +271,7 @@ export function BridgePanel() {
             </button>
             <button
               type="button"
+              aria-describedby={simulationNoticeId}
               onClick={() => void handlePrimaryAction()}
               disabled={
                 !isConnected ||
@@ -292,8 +296,7 @@ export function BridgePanel() {
             <div>
               <h3 className="text-lg font-semibold text-gray-900">Bridge route overview</h3>
               <p className="mt-2 text-sm text-gray-600">
-                The bridge flow shares the same wallet-driven execution pattern as swap and
-                liquidity, but tracks cross-chain delivery after the source confirmation.
+                Follow the simulated route from source confirmation to destination delivery.
               </p>
             </div>
             <StatusPill
@@ -395,7 +398,7 @@ export function BridgePanel() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.9fr)]">
           <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-lg font-semibold text-gray-900">Execution status</h3>
+              <h3 className="text-lg font-semibold text-gray-900">Simulation status</h3>
               <StatusPill
                 tone={
                   execution.state.stage === BridgeExecutionStage.SUCCESS
@@ -415,11 +418,11 @@ export function BridgePanel() {
                 <p className="font-medium text-gray-900">{getBridgeStageMessage(execution.state.stage)}</p>
                 <p className="mt-1 text-gray-600">
                   {execution.state.stage === BridgeExecutionStage.IDLE
-                    ? 'Approval, source submission, in-transit delivery, and receipt handling are now unified into one bridge flow.'
+                    ? 'The simulation covers approval, source submission, delivery, and a receipt.'
                     : execution.state.stage === BridgeExecutionStage.IN_TRANSIT
                       ? 'The bridge is now waiting for the destination-side delivery step.'
                       : execution.state.stage === BridgeExecutionStage.SUCCESS
-                        ? 'Delivery completed and the bridge was written into the recent activity feed.'
+                        ? 'Simulation complete. The result appears in recent activity.'
                         : execution.state.stage === BridgeExecutionStage.ERROR
                           ? execution.state.error
                           : 'Follow the wallet prompts and wait for the status to advance.'}
@@ -478,7 +481,7 @@ export function BridgePanel() {
                       <p className="font-medium text-gray-900">{activity.title}</p>
                       <StatusPill
                         tone={activity.status === 'failed' ? 'red' : 'green'}
-                        label={activity.status}
+                        label={activity.receipt?.isSimulated ? `${activity.status} (simulated)` : activity.status}
                       />
                     </div>
                     <p className="mt-1">{activity.summary}</p>
