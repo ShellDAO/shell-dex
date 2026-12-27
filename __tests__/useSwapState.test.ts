@@ -16,7 +16,11 @@ vi.mock('react', () => ({
     previous?.cleanup?.();
     effects.set(index, { deps, cleanup: setup() });
   },
-  useRef: (current: unknown) => ({ current }),
+  useRef: (current: unknown) => {
+    const index = cursor++;
+    if (index === state.length) state.push({ current });
+    return state[index];
+  },
   useState: (initial: unknown) => {
     const index = cursor++;
     if (index === state.length) state.push(initial);
@@ -34,6 +38,7 @@ afterEach(() => {
   for (const effect of effects.values()) effect.cleanup?.();
   effects.clear();
   state.length = 0;
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -131,6 +136,31 @@ async function getFixtureQuote() {
   await vi.runAllTimersAsync();
   return pending;
 }
+
+it.each(['success', 'failure'])('ignores a late quote %s after editing the input', async outcome => {
+  const quote = await getFixtureQuote();
+  renderSwap().setInputToken(getToken('usdc')!);
+  renderSwap().setOutputToken(getToken('usdt')!);
+  renderSwap().setInputAmount('10');
+
+  const router = await import('@/lib/swapRouter');
+  const request = vi.spyOn(router, 'getQuote').mockImplementationOnce(async () => {
+    // Edit the form after the request starts but before it settles.
+    renderSwap().setInputAmount('20');
+    if (outcome === 'failure') throw new Error('Failed to fetch');
+    return quote;
+  });
+  await renderSwap().refreshQuote();
+
+  expect(request).toHaveBeenCalledOnce();
+  const updated = renderSwap();
+  expect(updated.inputAmount).toBe('20');
+  expect(updated.outputAmount).toBe('');
+  expect(updated.quote).toBeNull();
+  expect(updated.quoteError).toBeNull();
+  expect(updated.lastError).toBeNull();
+  expect(updated.isLoadingQuote).toBe(false);
+});
 
 it('does not renew an expired quote when selecting a different route', async () => {
   const quote = await getFixtureQuote();
