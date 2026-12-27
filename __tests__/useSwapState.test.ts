@@ -1,4 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import * as wagmi from 'wagmi';
+import { chainIds } from '@/config/chains';
 import { getToken } from '@/config/tokens';
 import { useSwapState } from '@/hooks/useSwapState';
 import { configureRouter, getQuote } from '@/lib/swapRouter';
@@ -177,6 +179,33 @@ it.each(['success', 'failure'])('ignores a late quote %s after editing the input
   expect(updated.inputAmount).toBe('20');
   expect(updated.outputAmount).toBe('');
   expect(updated.quote).toBeNull();
+  expect(updated.quoteError).toBeNull();
+  expect(updated.lastError).toBeNull();
+  expect(updated.isLoadingQuote).toBe(false);
+});
+
+it.each(['success', 'failure'])('ignores a late quote %s from the previous chain', async outcome => {
+  const quote = await getFixtureQuote();
+  const chain = vi.spyOn(wagmi, 'useChainId');
+  renderSwap().setInputToken(getToken('usdc')!);
+  renderSwap().setOutputToken(getToken('usdt')!);
+  renderSwap().setInputAmount('10');
+
+  const router = await import('@/lib/swapRouter');
+  const request = vi.spyOn(router, 'getQuote').mockImplementationOnce(async () => {
+    chain.mockReturnValue(chainIds.shellTestnet);
+    renderSwap();
+    if (outcome === 'failure') throw new Error('Failed to fetch');
+    return quote;
+  });
+  await renderSwap().refreshQuote();
+
+  expect(request).toHaveBeenCalledOnce();
+  expect(request.mock.calls[0][3]).toBe(chainIds.arbitrumOne);
+  const updated = renderSwap();
+  expect([updated.inputAmount, updated.outputAmount]).toEqual(['', '']);
+  expect(updated.quote).toBeNull();
+  expect(updated.availableRoutes).toEqual([]);
   expect(updated.quoteError).toBeNull();
   expect(updated.lastError).toBeNull();
   expect(updated.isLoadingQuote).toBe(false);
