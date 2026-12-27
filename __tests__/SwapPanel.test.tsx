@@ -47,6 +47,23 @@ it('allows fractional token amounts in both swap directions', () => {
   for (const amount of amounts) expect(amount).toContain('step="any"');
 });
 
+it('shows a new quote error alongside a previous swap failure', ({ onTestFinished }) => {
+  onTestFinished(() => { vi.restoreAllMocks(); });
+  const useSwapState = hooks.useSwapState;
+  const useSwapExecution = hooks.useSwapExecution;
+  vi.spyOn(hooks, 'useSwapState').mockImplementationOnce(() => ({
+    ...useSwapState(), inputAmount: '1.0000001', quoteError: 'Maximum 6 decimal places allowed',
+  }));
+  vi.spyOn(hooks, 'useSwapExecution').mockImplementationOnce(() => ({
+    ...useSwapExecution(),
+    state: { stage: hooks.SwapStage.ERROR, error: 'User rejected the request', isLoading: false },
+  }));
+
+  const html = renderToStaticMarkup(<SwapPanel />);
+  expect(html).toContain('User rejected the request');
+  expect(html).toContain('Maximum 6 decimal places allowed');
+});
+
 it('names both slippage controls and exposes the selected preset', async ({ onTestFinished }) => {
   vi.useFakeTimers();
   onTestFinished(() => {
