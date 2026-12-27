@@ -26,6 +26,8 @@ const SHELL_DEX_ROUTER_ADDRESS =
   process.env.NEXT_PUBLIC_SHELL_DEX_ROUTER_ADDRESS || '0x0000000000000000000000000000000000000000';
 
 export function SwapPanel() {
+  const fromAmountId = React.useId();
+  const toAmountId = React.useId();
   const mounted = useMounted();
   const { isConnected } = useAccount();
   const chainId = useChainId();
@@ -220,7 +222,9 @@ export function SwapPanel() {
       <div className="space-y-3">
         <div className="relative rounded-2xl border border-gray-200 bg-gray-50/80 p-3">
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">From</label>
+            <label htmlFor={fromAmountId} className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+              From<span className="sr-only"> amount {swap.inputToken?.symbol}</span>
+            </label>
             {swap.inputToken && (
               <span className="text-[11px] text-gray-500">Sell token</span>
             )}
@@ -241,6 +245,7 @@ export function SwapPanel() {
               )}
             </button>
             <input
+              id={fromAmountId}
               type="number"
               placeholder="0"
               value={swap.inputAmount}
@@ -282,7 +287,9 @@ export function SwapPanel() {
 
         <div className="relative rounded-2xl border border-gray-200 bg-gray-50/80 p-3">
           <div className="mb-2 flex items-center justify-between">
-            <label className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">To</label>
+            <label htmlFor={toAmountId} className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+              To<span className="sr-only"> amount {swap.outputToken?.symbol}</span>
+            </label>
             {swap.outputToken && (
               <span className="text-[11px] text-gray-500">Buy token</span>
             )}
@@ -303,6 +310,7 @@ export function SwapPanel() {
               )}
             </button>
             <input
+              id={toAmountId}
               type="number"
               placeholder="0"
               value={swap.outputAmount}
