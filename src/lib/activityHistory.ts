@@ -247,7 +247,7 @@ export function buildSwapTransactionActivity({
     summary: `${inputToken.symbol} → ${outputToken.symbol}`,
     timestamp: activityTimestamp(receipt.blockTime),
     receipt,
-    tokenChanges: [
+    tokenChanges: receipt.status === 'failed' ? [] : [
       {
         symbol: inputToken.symbol,
         amount: inputAmount,

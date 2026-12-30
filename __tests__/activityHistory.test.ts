@@ -100,6 +100,29 @@ describe('cached transaction activity', () => {
   });
 });
 
+describe('swap activity', () => {
+  it.each(['success', 'failed'] as const)('records token changes only for completed swaps (%s)', async status => {
+    const { history, storage } = await loadHistory([]);
+    const { getToken } = await import('@/config/tokens');
+    const receipt = { ...swap.receipt!, status, title: status === 'success' ? 'Swap Successful' : 'Swap Failed' };
+    const activity = history.buildSwapTransactionActivity({
+      chainId: swap.chainId, owner: swap.owner, receipt,
+      inputToken: getToken('eth')!, inputAmount: '1',
+      outputToken: getToken('usdc')!, outputAmount: '2000',
+    });
+    history.recordTransactionActivity(activity);
+
+    const tokenChanges = status === 'success' ? [
+      { symbol: 'ETH', amount: '1', direction: 'out' },
+      { symbol: 'USDC', amount: '2000', direction: 'in' },
+    ] : [];
+    expect(history.getRecentTransactionActivities(swap.chainId, swap.owner)).toMatchObject([
+      { status, receipt, tokenChanges },
+    ]);
+    expect(JSON.parse(storage.setItem.mock.calls[0][1])).toMatchObject([{ status, receipt, tokenChanges }]);
+  });
+});
+
 describe('activity timestamps', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
