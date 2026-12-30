@@ -110,10 +110,10 @@ export function ReceiptModal({ isOpen, receipt, onClose }: ReceiptModalProps) {
         <div className="px-6 py-4 space-y-4">
           <div className="space-y-2">
             {receipt.items.map((item) => (
-              <div key={`${item.label}-${item.value}`} className="flex justify-between items-center gap-4">
+              <div key={`${item.label}-${item.value}`} className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="text-gray-600">{item.label}:</span>
                 <span
-                  className={`font-mono text-sm text-right ${
+                  className={`ml-auto font-mono text-sm text-right [overflow-wrap:anywhere] ${
                     item.tone === 'success'
                       ? 'font-bold text-green-700'
                       : item.tone === 'danger'
