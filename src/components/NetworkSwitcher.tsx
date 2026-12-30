@@ -11,16 +11,17 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useChainId, useSwitchChain } from 'wagmi';
 import { allChains, supportedChains, chainIds } from '@/config/chains';
+import { useHeaderDropdown } from '@/hooks/useHeaderDropdown';
 import { useMounted } from '@/hooks/useMounted';
 
 export function NetworkSwitcher() {
   const mounted = useMounted();
   const chainId = useChainId();
   const { switchChain, isPending, error, reset } = useSwitchChain();
-  const [showDropdown, setShowDropdown] = useState(false);
+  const { open: showDropdown, setOpen: setShowDropdown, containerRef, triggerRef } = useHeaderDropdown();
 
   const currentChain = supportedChains[chainId];
   const isUnsupported = !currentChain;
@@ -76,8 +77,10 @@ export function NetworkSwitcher() {
   };
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
+        aria-expanded={showDropdown}
         onClick={() => {
           if (error) reset();
           setShowDropdown(!showDropdown);

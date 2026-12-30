@@ -13,6 +13,7 @@ vi.mock('wagmi', () => ({
 it('shows the current network without an alert before switching', () => {
   const html = renderToStaticMarkup(<NetworkSwitcher />);
   expect(html).toContain('Arbitrum One');
+  expect(html).toContain('aria-expanded="false"');
   expect(html).not.toContain('role="alert"');
 });
 
