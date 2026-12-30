@@ -110,10 +110,18 @@ export function LiquidityPanel() {
   const chainId = useChainId() as SupportedChainId;
   const effectiveChainId = supportedChains[chainId] ? chainId : 42161;
   const { data: pools = [], isLoading: poolsLoading } = useLiquidityPools(effectiveChainId);
-  const { data: positions = [], isLoading: positionsLoading } = useUserLiquidityPositions(
-    effectiveChainId,
-    address
-  );
+  const {
+    data: positions = [],
+    isPending: positionsPending,
+    isLoadingError: positionsUnavailable,
+  } = useUserLiquidityPositions(effectiveChainId, address);
+  const positionNotice = !isConnected || !address
+    ? 'Connect a wallet to inspect and manage LP positions for the active chain.'
+    : positionsPending
+      ? 'Loading LP positions…'
+      : positionsUnavailable
+        ? 'Could not load LP positions.'
+        : null;
   const activityFeed = useLiquidityActivityFeed(effectiveChainId, address);
   const execution = useLiquidityExecution();
   const receiptModal = useReceiptModal();
@@ -305,7 +313,7 @@ export function LiquidityPanel() {
                   Position cards now jump straight into add/remove flows for the selected pool.
                 </p>
               </div>
-              {isConnected && positions.length > 0 ? (
+              {!positionNotice && positions.length > 0 ? (
                 <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
                   {formatUSD(totalPositionValue)} total
                 </span>
@@ -313,13 +321,12 @@ export function LiquidityPanel() {
             </div>
 
             <div className="mt-5 space-y-3">
-              {!isConnected ? (
-                <div className="rounded-2xl bg-gray-50 p-5 text-sm text-gray-600">
-                  Connect a wallet to inspect and manage LP positions for the active chain.
-                </div>
-              ) : positionsLoading ? (
-                <div className="rounded-2xl bg-gray-50 p-5 text-sm text-gray-600">
-                  Loading LP positions…
+              {positionNotice ? (
+                <div
+                  role={positionsUnavailable ? 'alert' : 'status'}
+                  className="rounded-2xl bg-gray-50 p-5 text-sm text-gray-600"
+                >
+                  {positionNotice}
                 </div>
               ) : positions.length ? (
                 positions.map((position) => (
@@ -482,7 +489,7 @@ export function LiquidityPanel() {
                   <div className="mt-2 flex justify-between">
                     <span>Projected total share</span>
                     <span className="font-semibold text-gray-900">
-                      {addPreview ? formatPercent(addPreview.projectedSharePercent) : '—'}
+                      {addPreview && !positionNotice ? formatPercent(addPreview.projectedSharePercent) : '—'}
                     </span>
                   </div>
                 </div>
@@ -498,7 +505,11 @@ export function LiquidityPanel() {
               </div>
             ) : (
               <div className="mt-4 space-y-4">
-                {selectedPosition ? (
+                {positionNotice ? (
+                  <div className="rounded-2xl bg-gray-50 p-5 text-sm text-gray-600">
+                    {positionNotice}
+                  </div>
+                ) : selectedPosition ? (
                   <>
                     <div className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-700">
                       Remove a portion of your {selectedPool.pairLabel} position and return both
