@@ -39,7 +39,9 @@ export function BridgePanel() {
   const simulationNoticeId = React.useId();
   const { address, isConnected } = useAccount();
   const activeChainId = useChainId() as SupportedChainId;
-  const { switchChain, isPending: isSwitchingChain } = useSwitchChain();
+  const {
+    switchChain, isPending: isSwitchingChain, error: switchError, variables, reset: resetSwitch,
+  } = useSwitchChain();
   const bridge = useBridgeState(supportedChains[activeChainId] ? activeChainId : chainIds.arbitrumOne);
   const execution = useBridgeExecution();
   const receiptModal = useReceiptModal();
@@ -285,6 +287,18 @@ export function BridgePanel() {
             </button>
           </div>
 
+          {switchError && !isSwitchingChain && !walletOnSourceChain && variables?.chainId === bridge.sourceChainId && (
+            <div className="flex items-start gap-2 text-sm text-red-700">
+              <p role="alert">
+                {switchError.name === 'UserRejectedRequestError'
+                  ? 'Network switch declined.'
+                  : 'Could not switch networks. Check your wallet and try again.'}
+              </p>
+              <button type="button" aria-label="Dismiss network switch error" onClick={resetSwitch} className="ml-auto px-2">
+                ×
+              </button>
+            </div>
+          )}
           {readinessError && <p className="text-sm text-amber-700">{readinessError}</p>}
           {bridge.quoteError && <p className="text-sm text-red-700">{bridge.quoteError}</p>}
         </div>
