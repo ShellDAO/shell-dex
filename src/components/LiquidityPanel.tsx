@@ -291,7 +291,16 @@ export function LiquidityPanel() {
                               : 'cursor-pointer hover:bg-gray-50'
                           }
                         >
-                          <td className="px-4 py-3 font-medium text-gray-900">{pool.pairLabel}</td>
+                          <td className="px-4 py-3 font-medium text-gray-900">
+                            <button
+                              type="button"
+                              aria-label={`${pool.pairLabel} pool, ${pool.feeTierLabel} fee`}
+                              aria-pressed={isSelected}
+                              className="rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                            >
+                              {pool.pairLabel}
+                            </button>
+                          </td>
                           <td className="px-4 py-3 text-gray-600">{pool.feeTierLabel}</td>
                           <td className="px-4 py-3 text-gray-600">{formatUSD(pool.tvlUsd)}</td>
                           <td className="px-4 py-3 text-gray-600">{formatUSD(pool.volume24hUsd)}</td>
