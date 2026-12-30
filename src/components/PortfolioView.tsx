@@ -89,6 +89,12 @@ export function PortfolioView() {
   const balanceNotice = showWallet && portfolio.data.usedFallbackBalances
     ? 'Includes simulated wallet balances.'
     : null;
+  const hasSimulatedPositions = showMix && portfolio.data.positions.some(position => position.isSimulated);
+  const totalNotice = hasSimulatedPositions
+    ? balanceNotice
+      ? 'Includes simulated wallet balances and LP positions.'
+      : 'Includes simulated LP positions.'
+    : balanceNotice;
   const activityFeed = useTransactionActivityFeed(effectiveChainId, address);
   const filteredActivity = useMemo(
     () =>
@@ -122,7 +128,7 @@ export function PortfolioView() {
             : isConnected && portfolio.isLoading ? 'Loading...' : '—'}
           detail={showWallet && portfolio.positionsUnavailable
             ? 'LP value unavailable.'
-            : balanceNotice ?? 'Wallet balances plus LP positions.'}
+            : totalNotice ?? 'Wallet balances plus LP positions.'}
         />
         <SummaryCard
           title="Recent activity"
@@ -224,6 +230,11 @@ export function PortfolioView() {
         <div className="space-y-4">
           <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-semibold text-gray-900">Portfolio mix</h3>
+            {hasSimulatedPositions && (
+              <p className="mt-2 text-xs text-amber-700">
+                Simulated LP positions count toward values, fees, and percentages.
+              </p>
+            )}
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm text-gray-700">
               <div className="rounded-xl bg-gray-50 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Wallet value</p>
@@ -270,7 +281,14 @@ export function PortfolioView() {
                 portfolio.data.positions.map((position) => (
                   <div key={position.id} className="rounded-xl bg-gray-50 p-4">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="font-medium text-gray-900">{position.pairLabel}</p>
+                      <p className="font-medium text-gray-900">
+                        {position.pairLabel}{' '}
+                        {position.isSimulated && (
+                          <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                            simulated
+                          </span>
+                        )}
+                      </p>
                       <span className="text-xs font-semibold text-blue-700">
                         {position.feeTierLabel}
                       </span>
