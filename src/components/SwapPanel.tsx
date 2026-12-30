@@ -47,6 +47,22 @@ export function SwapPanel() {
   useEffect(() => () => clearTimeout(quoteTimer.current), [chainId]);
 
   const [openPicker, setOpenPicker] = useState<'input' | 'output' | null>(null);
+  const inputPickerButton = useRef<HTMLButtonElement>(null);
+  const outputPickerButton = useRef<HTMLButtonElement>(null);
+
+  function closePicker() {
+    const trigger = openPicker === 'input' ? inputPickerButton : outputPickerButton;
+    setOpenPicker(null);
+    trigger.current?.focus();
+  }
+
+  function handlePickerKeyDown(event: React.KeyboardEvent) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closePicker();
+    }
+  }
+
   const [slippageTolerance, setSlippageTolerance] = useState(DEFAULT_SLIPPAGE);
   /** Infinite-approval opt-in. Defaults OFF (exact-amount approval). */
   const [infiniteApproval, setInfiniteApproval] = useState(false);
@@ -221,7 +237,10 @@ export function SwapPanel() {
       </div>
 
       <div className="space-y-3">
-        <div className="relative rounded-2xl border border-gray-200 bg-gray-50/80 p-3">
+        <div
+          className="relative rounded-2xl border border-gray-200 bg-gray-50/80 p-3"
+          onKeyDown={openPicker === 'input' ? handlePickerKeyDown : undefined}
+        >
           <div className="mb-2 flex items-center justify-between">
             <label htmlFor={fromAmountId} className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
               From<span className="sr-only"> amount {swap.inputToken?.symbol}</span>
@@ -232,6 +251,7 @@ export function SwapPanel() {
           </div>
           <div className="flex gap-2">
             <button
+              ref={inputPickerButton}
               aria-label={swap.inputToken ? `Select input token, ${swap.inputToken.symbol}` : 'Select input token'}
               aria-expanded={openPicker === 'input'}
               onClick={() => setOpenPicker(openPicker === 'input' ? null : 'input')}
@@ -266,7 +286,7 @@ export function SwapPanel() {
                   key={token.id}
                   onClick={() => {
                     swap.setInputToken(token);
-                    setOpenPicker(null);
+                    closePicker();
                   }}
                   className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-gray-100"
                 >
@@ -289,7 +309,10 @@ export function SwapPanel() {
           </button>
         </div>
 
-        <div className="relative rounded-2xl border border-gray-200 bg-gray-50/80 p-3">
+        <div
+          className="relative rounded-2xl border border-gray-200 bg-gray-50/80 p-3"
+          onKeyDown={openPicker === 'output' ? handlePickerKeyDown : undefined}
+        >
           <div className="mb-2 flex items-center justify-between">
             <label htmlFor={toAmountId} className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
               To<span className="sr-only"> amount {swap.outputToken?.symbol}</span>
@@ -300,6 +323,7 @@ export function SwapPanel() {
           </div>
           <div className="flex gap-2">
             <button
+              ref={outputPickerButton}
               aria-label={swap.outputToken ? `Select output token, ${swap.outputToken.symbol}` : 'Select output token'}
               aria-expanded={openPicker === 'output'}
               onClick={() => setOpenPicker(openPicker === 'output' ? null : 'output')}
@@ -334,7 +358,7 @@ export function SwapPanel() {
                   key={token.id}
                   onClick={() => {
                     swap.setOutputToken(token);
-                    setOpenPicker(null);
+                    closePicker();
                   }}
                   className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-gray-100"
                 >
