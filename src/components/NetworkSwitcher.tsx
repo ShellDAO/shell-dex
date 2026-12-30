@@ -19,7 +19,7 @@ import { useMounted } from '@/hooks/useMounted';
 export function NetworkSwitcher() {
   const mounted = useMounted();
   const chainId = useChainId();
-  const { switchChain, isPending } = useSwitchChain();
+  const { switchChain, isPending, error, reset } = useSwitchChain();
   const [showDropdown, setShowDropdown] = useState(false);
 
   const currentChain = supportedChains[chainId];
@@ -78,7 +78,10 @@ export function NetworkSwitcher() {
   return (
     <div className="relative">
       <button
-        onClick={() => mounted && setShowDropdown(!showDropdown)}
+        onClick={() => {
+          if (error) reset();
+          setShowDropdown(!showDropdown);
+        }}
         disabled={!mounted || isPending}
         className={`
           rounded-xl border px-3 py-2 text-sm font-medium transition
@@ -92,6 +95,19 @@ export function NetworkSwitcher() {
       >
         {mounted ? (currentChain ? currentChain.name : 'Unsupported Network') : 'Select Network'}
       </button>
+
+      {mounted && error && !isPending && !showDropdown && (
+        <div className="absolute right-0 top-full z-10 mt-2 flex w-56 items-start gap-2 rounded-xl border border-red-200 bg-white p-3 text-sm text-red-800 shadow-xl">
+          <p role="alert">
+            {error.name === 'UserRejectedRequestError'
+              ? 'Network switch declined.'
+              : 'Could not switch networks. Check your wallet and try again.'}
+          </p>
+          <button type="button" aria-label="Dismiss network switch error" onClick={reset} className="ml-auto px-1">
+            ×
+          </button>
+        </div>
+      )}
 
       {mounted && showDropdown && (
         <div className="absolute top-full right-0 z-10 mt-2 w-48 rounded-2xl border border-gray-200 bg-white p-1 shadow-xl">
