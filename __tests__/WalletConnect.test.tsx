@@ -12,7 +12,9 @@ vi.mock('wagmi', () => ({
 }));
 
 it('does not show an error before a connection attempt', () => {
-  expect(renderToStaticMarkup(<WalletConnect />)).not.toContain('role="alert"');
+  const html = renderToStaticMarkup(<WalletConnect />);
+  expect(html).toContain('aria-expanded="false"');
+  expect(html).not.toContain('role="alert"');
 });
 
 it.each([
