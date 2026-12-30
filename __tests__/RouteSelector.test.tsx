@@ -32,6 +32,28 @@ describe('route selection', () => {
 });
 
 describe('route output amounts', () => {
+  it('distinguishes outputs one wei apart while keeping other routes compact', () => {
+    const outputs = ['1.000000000000000001', '1.000000000000000002', '1.23456789'];
+    const alternatives = discoverMultiHopRoutes(
+      outputs.map(outputAmount => ({ outputAmount })),
+      getToken('usdc')!, getToken('eth')!, '3000', 42161
+    );
+    const html = renderToStaticMarkup(
+      <RouteSelector
+        routes={alternatives}
+        selectedRouteId={alternatives[0].id}
+        outputSymbol="ETH"
+        onSelectRoute={() => {}}
+      />
+    );
+
+    const format = new Intl.NumberFormat(undefined, { maximumFractionDigits: 18 });
+    for (const output of outputs.slice(0, 2)) {
+      expect(html).toContain(`>${format.format(output as Intl.StringNumericLiteral)} ETH<`);
+    }
+    expect(html).toContain(`>${format.format(1.234568)} ETH<`);
+  });
+
   it.each([
     ['0.000000000000000001', (1e-18).toLocaleString(undefined, { maximumFractionDigits: 18 })],
     ['9007199254740993', 9007199254740993n.toLocaleString()],
