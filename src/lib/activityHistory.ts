@@ -35,6 +35,7 @@ const TRANSACTION_ACTIVITY_STORAGE_KEY = 'shell-dex:transaction-activity:v1';
 const transactionActivityListeners = new Set<() => void>();
 let activityStore: TransactionActivityRecord[] = [];
 let didHydrateStore = false;
+let lastStoredActivity: string | null = null;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -96,8 +97,8 @@ function isSameActivity(a: TransactionActivityRecord, b: TransactionActivityReco
   );
 }
 
-function hydrateActivityStore() {
-  if (didHydrateStore || typeof window === 'undefined') {
+function hydrateActivityStore({ refresh = false } = {}) {
+  if ((didHydrateStore && !refresh) || typeof window === 'undefined') {
     return;
   }
 
@@ -105,7 +106,11 @@ function hydrateActivityStore() {
 
   try {
     const serialized = window.localStorage.getItem(TRANSACTION_ACTIVITY_STORAGE_KEY);
-    if (!serialized) {
+    // Keep in-memory records after a failed write if storage is unchanged.
+    if (serialized === lastStoredActivity) return;
+    if (serialized === null) {
+      activityStore = [];
+      lastStoredActivity = null;
       return;
     }
 
@@ -119,6 +124,7 @@ function hydrateActivityStore() {
         if (restored.length === MAX_TRANSACTION_ACTIVITY_ITEMS) break;
       }
       activityStore = restored;
+      lastStoredActivity = serialized;
     }
   } catch (error) {
     console.error('Failed to hydrate transaction activity store:', error);
@@ -131,10 +137,9 @@ function persistActivityStore() {
   }
 
   try {
-    window.localStorage.setItem(
-      TRANSACTION_ACTIVITY_STORAGE_KEY,
-      JSON.stringify(activityStore)
-    );
+    const serialized = JSON.stringify(activityStore);
+    window.localStorage.setItem(TRANSACTION_ACTIVITY_STORAGE_KEY, serialized);
+    lastStoredActivity = serialized;
   } catch (error) {
     console.error('Failed to persist transaction activity store:', error);
   }
@@ -171,7 +176,8 @@ export function getRecentTransactionActivities(
 }
 
 export function recordTransactionActivity(activity: TransactionActivityRecord) {
-  hydrateActivityStore();
+  // Another tab may have updated or cleared history since the first snapshot.
+  hydrateActivityStore({ refresh: true });
 
   activityStore = [
     activity,

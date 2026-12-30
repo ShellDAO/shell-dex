@@ -12,7 +12,7 @@ const swap: TransactionActivityRecord = {
 };
 
 async function loadHistory(rows: unknown[]) {
-  const storage = { getItem: vi.fn(() => JSON.stringify(rows)), setItem: vi.fn() };
+  const storage = { getItem: vi.fn((): string | null => JSON.stringify(rows)), setItem: vi.fn() };
   vi.stubGlobal('window', { localStorage: storage });
   const history = await import('@/lib/activityHistory');
   return { storage, history };
@@ -85,6 +85,53 @@ describe('cached transaction activity', () => {
     expect(history.getTransactionActivitySnapshot()).toEqual([updated, ...others]);
     expect(storage.setItem).toHaveBeenCalledWith(
       'shell-dex:transaction-activity:v1', JSON.stringify([updated, ...others])
+    );
+  });
+
+  it('preserves a newer write from another tab when adding an activity', async () => {
+    const { history, storage } = await loadHistory([swap]);
+    const previous = history.getTransactionActivitySnapshot();
+    const other = { ...swap, id: 'other', txHash: '0x2', timestamp: 2, receipt: undefined };
+    const next = { ...swap, id: 'next', txHash: '0x3', timestamp: 3, receipt: undefined };
+    storage.getItem.mockReturnValue(JSON.stringify([other, swap]));
+
+    history.recordTransactionActivity(next);
+
+    expect(previous).toEqual([swap]);
+    expect(history.getTransactionActivitySnapshot()).toEqual([next, other, swap]);
+    expect(storage.setItem).toHaveBeenCalledWith(
+      'shell-dex:transaction-activity:v1', JSON.stringify([next, other, swap])
+    );
+  });
+
+  it('does not restore history cleared by another tab after a local write', async () => {
+    const { history, storage } = await loadHistory([]);
+    history.recordTransactionActivity(swap);
+    storage.getItem.mockReturnValue(null);
+    const next = { ...swap, id: 'next', txHash: '0x2', receipt: undefined };
+
+    history.recordTransactionActivity(next);
+
+    expect(history.getTransactionActivitySnapshot()).toEqual([next]);
+    expect(storage.setItem).toHaveBeenLastCalledWith(
+      'shell-dex:transaction-activity:v1', JSON.stringify([next])
+    );
+  });
+
+  it('retains an unsaved activity when storage has not changed', async ({ onTestFinished }) => {
+    const { history, storage } = await loadHistory([swap]);
+    const unsaved = { ...swap, id: 'unsaved', txHash: '0x2', receipt: undefined };
+    const next = { ...swap, id: 'next', txHash: '0x3', receipt: undefined };
+    storage.setItem.mockImplementationOnce(() => { throw new Error('Storage full'); });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => { error.mockRestore(); });
+    history.recordTransactionActivity(unsaved);
+    expect(error).toHaveBeenCalledOnce();
+
+    history.recordTransactionActivity(next);
+
+    expect(storage.setItem).toHaveBeenLastCalledWith(
+      'shell-dex:transaction-activity:v1', JSON.stringify([next, unsaved, swap])
     );
   });
 
