@@ -10,6 +10,18 @@ const receipt: TransactionReceiptData = {
   items: [],
 };
 
+it('names the receipt dialog with its focusable heading', () => {
+  const html = renderToStaticMarkup(
+    <ReceiptModal isOpen receipt={receipt} onClose={() => {}} />
+  );
+
+  const titleId = html.match(/<dialog[^>]*aria-labelledby="([^"]+)"/)?.[1];
+  expect(titleId).toBeTruthy();
+  const heading = html.match(/<h2[^>]*>✓ Completed<\/h2>/)?.[0];
+  expect(heading).toContain(`id="${titleId}"`);
+  expect(heading).toContain('tabindex="-1"');
+});
+
 describe('receipt block details', () => {
   it('labels block zero and formats a zero timestamp', () => {
     const html = renderToStaticMarkup(
