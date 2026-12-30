@@ -26,6 +26,7 @@ export function RouteSelector({
 
   const showInput = tradeType === 'exactOut';
   const amountLabel = showInput ? 'In' : 'Out';
+  const outputs = showInput ? [] : formatOutputs(routes);
 
   return (
     <div className="rounded-2xl border border-gray-200 bg-gray-50 p-3">
@@ -43,11 +44,11 @@ export function RouteSelector({
       </div>
 
       <div className="space-y-1">
-        {routes.map(route => {
+        {routes.map((route, index) => {
           const isSelected = route.id === selectedRouteId;
           const amount = showInput
-            ? inputFormat.format(route.inputAmount as Intl.StringNumericLiteral)
-            : formatAmount(route.expectedOutput);
+            ? preciseFormat.format(route.inputAmount as Intl.StringNumericLiteral)
+            : outputs[index];
           return (
             <button
               key={route.id}
@@ -113,10 +114,25 @@ export function RouteSelector({
   );
 }
 
-// Preserve differences in required inputs down to the smallest supported token unit.
-const inputFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 18 });
+// Preserve differences in quoted amounts down to the smallest supported token unit.
+const preciseFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 18 });
 const outputFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
 const smallOutputFormat = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 });
+
+function formatOutputs(routes: SwapRoute[]): string[] {
+  // Expand only the rows where rounding would hide a difference between quotes.
+  const amountsByLabel = new Map<string, Set<string>>();
+  const rows = routes.map(({ expectedOutput }) => {
+    const label = formatAmount(expectedOutput);
+    const precise = preciseFormat.format(expectedOutput as Intl.StringNumericLiteral);
+    const amounts = amountsByLabel.get(label) ?? new Set<string>();
+    amounts.add(precise);
+    amountsByLabel.set(label, amounts);
+    return { label, precise, amounts };
+  });
+
+  return rows.map(({ label, precise, amounts }) => amounts.size > 1 ? precise : label);
+}
 
 function formatAmount(value: string): string {
   const parsed = Number(value);
