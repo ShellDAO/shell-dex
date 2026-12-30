@@ -40,6 +40,7 @@ export interface LiquidityPoolDetail extends LiquidityPoolSummary {
 
 export interface LiquidityPosition {
   id: string;
+  isSimulated?: boolean;
   chainId: SupportedChainId;
   owner: string;
   poolId: string;
@@ -314,6 +315,7 @@ function mergePositionWithPool(
 
   return {
     id: `${owner.toLowerCase()}-${pool.id}`,
+    isSimulated: true,
     chainId: pool.chainId,
     owner,
     poolId: pool.id,
