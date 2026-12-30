@@ -59,10 +59,19 @@ function formatTxHash(hash: string): string {
   return `${hash.slice(0, 6)}...${hash.slice(-4)}`;
 }
 
+// Close before React removes the dialog so the browser restores focus to the opener.
+function showReceiptDialog(dialog: HTMLDialogElement | null) {
+  if (!dialog) return;
+  dialog.showModal();
+  dialog.querySelector('h2')?.focus();
+  return () => dialog.close();
+}
+
 /**
  * Receipt modal component.
  */
 export function ReceiptModal({ isOpen, receipt, onClose }: ReceiptModalProps) {
+  const titleId = React.useId();
   if (!isOpen || !receipt) {
     return null;
   }
@@ -71,13 +80,21 @@ export function ReceiptModal({ isOpen, receipt, onClose }: ReceiptModalProps) {
   const isSuccess = receipt.status === 'success';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
+    <dialog
+      ref={showReceiptDialog}
+      aria-labelledby={titleId}
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 open:flex backdrop:bg-black/50"
+    >
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full max-h-full overflow-y-auto overscroll-contain">
         {/* Header */}
         <div className={`px-6 py-4 border-b ${
           isSuccess ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'
         }`}>
-          <h2 className={`text-lg font-bold ${
+          <h2 id={titleId} tabIndex={-1} className={`text-lg font-bold ${
             isSuccess ? 'text-green-900' : 'text-red-900'
           }`}>
             {isSuccess ? `✓ ${receipt.title}` : `✕ ${receipt.title}`}
@@ -191,7 +208,7 @@ export function ReceiptModal({ isOpen, receipt, onClose }: ReceiptModalProps) {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
