@@ -11,7 +11,7 @@
 
 import React from 'react';
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
-import { useHeaderDropdown } from '@/hooks/useHeaderDropdown';
+import { useDropdown } from '@/hooks/useDropdown';
 import { useMounted } from '@/hooks/useMounted';
 
 function connectionErrorMessage(error: Error) {
@@ -30,7 +30,7 @@ export function WalletConnect() {
   const { address, isConnected, isConnecting } = useAccount();
   const { connectors, connect, error, reset } = useConnect();
   const { disconnect } = useDisconnect();
-  const { open: showConnectors, setOpen: setShowConnectors, containerRef, triggerRef } = useHeaderDropdown();
+  const { open: showConnectors, setOpen: setShowConnectors, containerRef, triggerRef } = useDropdown();
 
   const formatAddress = (addr: string | undefined) => {
     if (!addr) return '';
