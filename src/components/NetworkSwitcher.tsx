@@ -14,14 +14,14 @@
 import React from 'react';
 import { useChainId, useSwitchChain } from 'wagmi';
 import { allChains, supportedChains, chainIds } from '@/config/chains';
-import { useHeaderDropdown } from '@/hooks/useHeaderDropdown';
+import { useDropdown } from '@/hooks/useDropdown';
 import { useMounted } from '@/hooks/useMounted';
 
 export function NetworkSwitcher() {
   const mounted = useMounted();
   const chainId = useChainId();
   const { switchChain, isPending, error, reset } = useSwitchChain();
-  const { open: showDropdown, setOpen: setShowDropdown, containerRef, triggerRef } = useHeaderDropdown();
+  const { open: showDropdown, setOpen: setShowDropdown, containerRef, triggerRef } = useDropdown();
 
   const currentChain = supportedChains[chainId];
   const isUnsupported = !currentChain;
